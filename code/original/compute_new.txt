@@ -1,0 +1,73 @@
+======================================================================
+REFLECTION SYMMETRY
+======================================================================
+
+Eigenvalue ratios σ_n(α)/σ_n(1-α):
+  α=0.1: σ(α)/σ(1-α) = [0.0703, 0.1499, 0.1683, 0.1649, 0.1618]
+  α=0.2: σ(α)/σ(1-α) = [0.1339, 0.2442, 0.2642, 0.2589, 0.2551]
+  α=0.3: σ(α)/σ(1-α) = [0.2594, 0.3933, 0.4128, 0.4063, 0.4022]
+  α=0.4: σ(α)/σ(1-α) = [0.5079, 0.6284, 0.6430, 0.6374, 0.6341]
+  α=0.5: σ(α)/σ(1-α) = [1.0000, 1.0000, 1.0000, 1.0000, 1.0000]
+
+Log-linearity check: log(σ_n(α)) vs α
+If linear: log σ_n(α) = (1-α)log σ_n(0) + α log σ_n(1)
+  n=0: max |log σ - linear| = 0.1865, relative deviation = 0.0569
+  n=1: max |log σ - linear| = 0.0795, relative deviation = 0.0331
+  n=2: max |log σ - linear| = 0.0086, relative deviation = 0.0039
+  n=3: max |log σ - linear| = 0.0119, relative deviation = 0.0053
+
+Geometric interpolation check: σ_n(α) / [σ_n(0)^{1-α} · σ_n(1)^α]
+  α=0.25, n=0: actual/geometric = 0.852162
+  α=0.25, n=1: actual/geometric = 0.962217
+  α=0.25, n=2: actual/geometric = 1.008615
+  α=0.25, n=3: actual/geometric = 1.009180
+  α=0.5, n=0: actual/geometric = 0.833158
+  α=0.5, n=1: actual/geometric = 0.927182
+  α=0.5, n=2: actual/geometric = 1.004602
+  α=0.5, n=3: actual/geometric = 1.012004
+  α=0.75, n=0: actual/geometric = 0.888513
+  α=0.75, n=1: actual/geometric = 0.934041
+  α=0.75, n=2: actual/geometric = 0.996418
+  α=0.75, n=3: actual/geometric = 1.008347
+
+======================================================================
+SPECTRAL SHAPE CHANGE
+======================================================================
+
+Gap ratios σ_n/σ_{n+1} as function of α:
+    α |    σ0/σ1    σ1/σ2    σ2/σ3    σ3/σ4
+--------------------------------------------------
+ 0.00 |    2.871    3.833    4.297    4.531
+ 0.10 |    2.919    3.827    4.294    4.530
+ 0.20 |    3.062    3.813    4.285    4.526
+ 0.30 |    3.296    3.802    4.272    4.520
+ 0.40 |    3.612    3.805    4.254    4.512
+ 0.50 |    4.005    3.833    4.235    4.502
+ 0.60 |    4.469    3.894    4.217    4.489
+ 0.70 |    4.997    3.990    4.204    4.475
+ 0.80 |    5.584    4.124    4.200    4.460
+ 0.90 |    6.226    4.295    4.209    4.444
+ 1.00 |    6.920    4.500    4.235    4.430
+
+Monotonicity of σ_0/σ_1:
+  Monotonically increasing: True
+
+Monotonicity of σ_1/σ_2:
+  Monotonically increasing: False
+
+======================================================================
+MLP IDENTIFICATION STRUCTURE
+======================================================================
+
+RoPE inner function check:
+  θ_l(z) = e^{iω_l z} with ω_l = base^{-2l/d}
+  On ℝ: |θ_l(x)| = |e^{iω_l x}| = 1 ✓ (inner function)
+  In ℍ: |θ_l(x+iy)| = e^{-ω_l y} < 1 for y > 0 ✓
+  Product of inner = inner ✓
+  Beurling-Lax: θ·H² separates position (phase) from content (magnitude)
+
+Harmonic maximum principle prediction:
+  If F̂ approximately harmonic on [-L, 0]:
+  max |F̂| at t=0 (position 0, shadow injection point)
+  This IS the attention sink phenomenon.
+  Testable: ||x_0^(ℓ)|| > max_{j>0} ||x_j^(ℓ)|| for most layers ℓ

@@ -1,0 +1,503 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage{etch-math}
+\setlength{\emergencystretch}{2em}
+
+\newcommand{\HH}{\mathbb{H}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\sess}{\mathcal{S}}
+\newcommand{\norm}[1]{\lVert #1 \rVert}
+\newcommand{\abs}[1]{\lvert #1 \rvert}
+\newcommand{\ip}[2]{\langle #1,\, #2 \rangle}
+
+% unicode-math sets its symbols at \begin{document}, so these have to follow it
+\AtBeginDocument{%
+  \renewcommand{\Im}{\operatorname{Im}}%
+  \renewcommand{\Re}{\operatorname{Re}}%
+}
+
+% One counter for every numbered statement, so that no two printed labels carry
+% the same number and the numbering other papers cite is kept.
+\makeatletter
+\let\c@definition\c@tcb@cnt@theorem
+\let\c@remark\c@tcb@cnt@theorem
+\makeatother
+
+\hypersetup{
+  pdftitle={Spectral Foundations of the Bridge Theorem: Three lemmas on the K-type-k principal series},
+  pdfauthor={John Zachary Fitch}}
+
+\begin{document}
+
+\begin{center}
+\estitle{Spectral Foundations of the Bridge Theorem}\\[4pt]
+\essubtitle{Three lemmas on the K-type-$k$ principal series}\\[10pt]
+{\eshead\normalsize John Zachary Fitch}\\[3pt]
+{\footnotesize Independent Researcher \,\textperiodcentered\, \texttt{zack@internetuniverse.org} \,\textperiodcentered\, ORCID \href{https://orcid.org/0009-0007-7953-1531}{0009-0007-7953-1531}}\\[3pt]
+{\eshead\footnotesize April 30, 2026, revised December 2026}
+\end{center}
+
+\esrule
+\begin{abstract}
+\noindent
+This supplement to \emph{The Measure Deformation Bridge} collects three results behind the
+Bridge Theorem (Paper~02p, Proposition~7.3) and the use of K-types in Paper~01b.
+Lemma~\ref{lem:liouville} says that the Liouville unitary~$U$, which passes to the logarithm of
+the recency, turns the recency operator $L_k$ on the Petersson measure exactly into the
+Schr\"odinger operator $-\partial_t^2 + V_0$ on the flat measure.  So the spectral floor is
+$V_0(k) = (k-1)^2/4$.  Lemma~\ref{lem:roelcke_bridge} compares it with the spectral parameter
+$\lambda_0^{\mathrm{Roelcke}}(k) = (k/2)(1-k/2)$ of Selberg and Roelcke: $V_0(k) +
+\lambda_0^{\mathrm{Roelcke}}(k) = 1/4$ for all real~$k$. Remark~\ref{rem:no_half_shift} is
+about intertwiners, the nonzero maps that commute with the action of $\mathrm{SL}(2,\RR)$.  It
+lists the classical ones, says how each of them shifts the K-type, and shows that no
+intertwiner takes $k_P = 3/2$, the default K-type in this series of papers, to weight~$1$.  So
+no such map explains the weight~$1$ that a fit to two language models gave.  The reason is in
+the fit: it gives this value for every signal.
+\end{abstract}
+
+\esrule
+
+%% =====================================================================
+\section{Liouville conjugation}
+\label{sec:liouville}
+%% =====================================================================
+
+The papers of this series put the past on a line by recency: $y = 1$ is now, and older content
+has smaller~$y$.  The recency operator~$L_k$ measures how much a function changes along this
+line.  The main paper takes a bounded interval of recencies.  Here we take the whole half-line
+$X = (0, \infty)$, as the Bridge Theorem does, with the Petersson measure
+\[
+  d\mu_P(y) := y^{k-2}\,dy.
+\]
+The Bridge Theorem says that the kernel operator $T_{\mathrm{PT}}$ of the implementation is a
+function of~$L_k$.  To see why, we pass to the log-recency $t = \log y$ by a map~$U$ that keeps
+norms. Seen through~$U$, both operators multiply each wave $e^{i\xi t}$ by a number, and the
+number for~$L_k$ determines the one for~$T_{\mathrm{PT}}$.  Here we define~$U$ and compute the
+number for~$L_k$, which is $V_0 + \xi^2$ with $V_0 = (k-1)^2/4$.
+
+The words ``K-type'' and ``principal series'' in the title come from the group
+$\mathrm{SL}(2,\RR)$ of real $2\times2$ matrices with determinant~$1$.  It acts on the upper
+half-plane~$\HH$ by $\tau \mapsto (a\tau+b)/(c\tau+d)$.  In a \emph{representation} the group
+acts on a vector space by linear maps.  The rotations in the group form the subgroup~$K$, and a
+vector has \emph{K-type}~$m$ if the rotation by the angle~$\theta$ multiplies it by
+$e^{im\theta}$.  A modular form of weight~$k$ corresponds to a vector of K-type~$k$, so here
+K-type and weight are the same number.  If $k$ is not an integer, a covering group takes the
+place of $\mathrm{SL}(2,\RR)$; for $k = 3/2$ it is the double cover.  For $k > 1$, $L^2(X, d\mu_P)$ is the natural Hilbert space
+carrying the K-type-$k$ principal-series structure of $\mathrm{SL}(2,\RR)$ restricted to its
+diagonal subgroup $A$ (the imaginary axis of $\HH$).  The principal series is one of the
+families of representations of this group (Remark~\ref{rem:bargmann_threshold}).  The lemmas
+need only the space and the operator.
+
+\begin{definition}[Recency operator]
+\label{def:recency_operator}
+The \emph{recency operator at weight $k$} is the Sturm--Liouville
+differential expression
+\[
+  L_k f := -y^{2-k}\,\partial_y\!\bigl(y^k\,\partial_y f\bigr),
+  \qquad y \in (0, \infty),
+\]
+considered as the Friedrichs extension of the closable form
+$\int_0^\infty |f'(y)|^2\,y^k\,dy$ on $C_c^\infty((0,\infty))$.  The
+extension is positive and self-adjoint on $L^2(X, d\mu_P)$.
+\end{definition}
+
+\noindent The Friedrichs extension is the standard way to get a self-adjoint operator from such
+a form.  With $y = e^t$ the Petersson measure becomes $e^{(k-1)t}\,dt$ on the whole line.  The
+next map multiplies a function by the square root of this factor, so it keeps the norm when we
+pass to~$dt$, the \emph{flat measure}.
+
+\begin{definition}[Liouville unitary]
+\label{def:liouville_unitary}
+The \emph{Liouville unitary} is the map
+\[
+  U \colon L^2(X, d\mu_P) \longrightarrow L^2(\RR, dt),
+  \qquad
+  (Uf)(t) := e^{(k-1)t/2}\,f(e^t).
+\]
+\end{definition}
+
+\begin{lemma}[Unitarity of $U$]
+\label{lem:U_unitary}
+$U$ is a unitary isomorphism.
+\end{lemma}
+
+\begin{proof}
+With the substitution $y = e^t$, $dy = y\,dt$, we have
+$y^{k-2}\,dy = y^{k-1}\,dt = e^{(k-1)t}\,dt$.  So
+\[
+  \int_{-\infty}^\infty |(Uf)(t)|^2\,dt
+  = \int_{-\infty}^\infty e^{(k-1)t}\,|f(e^t)|^2\,dt
+  = \int_0^\infty |f(y)|^2\,y^{k-2}\,dy
+  = \|f\|^2_{L^2(d\mu_P)}.
+\]
+The map $g(t) \mapsto e^{-(k-1)t/2}\,g(\log y)$ is its inverse.
+\end{proof}
+
+Now look at $L_k$ through this map.  Take $k = 3/2$ and $f(y) = y^{-1/4}$.  Then
+$L_k f = \tfrac{1}{16}\, f$.  The map~$U$ takes $f$ to the constant function~$1$, and
+$-\partial_t^2 + \tfrac{1}{16}$ multiplies this function by~$\tfrac{1}{16}$ too.  (Neither
+function is in its $L^2$ space, but the calculation is the same.)  The lemma says that for
+every~$k$ the map~$U$ turns $L_k$ into minus the second derivative plus a constant.  This is
+a Schr\"odinger operator, and the constant is its potential.
+
+\begin{lemma}[Liouville normal form]
+\label{lem:liouville}
+Under the Liouville unitary $U$, the recency operator $L_k$ is
+unitarily equivalent to the flat-measure Schr\"odinger operator with
+constant potential $V_0(k) := (k-1)^2/4$:
+\[
+  U\,L_k\,U^{-1} = -\partial_t^2 + V_0(k)
+  \qquad\text{on } L^2(\RR, dt).
+\]
+\end{lemma}
+
+\begin{proof}
+Let $g \in L^2(\RR, dt)$ be smooth and set $f := U^{-1}g$, so
+$f(y) = e^{-(k-1)t/2}\,g(t)$ with $t = \log y$.  We compute $L_k f$ in the
+coordinate~$t$ and then apply~$U$.  Since $y = e^t$, we have $\partial_t = y\,\partial_y$,
+that is, $\partial_y = y^{-1}\partial_t$.
+
+\textbf{Step 1.}\ \,
+Write the first derivative in~$t$:
+$\displaystyle y^k\,\partial_y f
+  = y^{k-1}(y\,\partial_y f)
+  = y^{k-1}\,\partial_t f.$
+
+\textbf{Step 2.}\ \,
+Since $f = e^{-(k-1)t/2}\,g$,
+\[
+  \partial_t f
+  = e^{-(k-1)t/2}\!\left(\partial_t g - \tfrac{k-1}{2}\,g\right).
+\]
+Put this into Step~1 and use $y^{k-1} = e^{(k-1)t}$:
+\[
+  y^k\,\partial_y f
+  = y^{k-1}\,e^{-(k-1)t/2}\!\left(\partial_t g - \tfrac{k-1}{2}\,g\right)
+  = e^{(k-1)t/2}\!\left(\partial_t g - \tfrac{k-1}{2}\,g\right).
+\]
+
+\textbf{Step 3.}\ \,
+Differentiate in~$t$:
+\[
+\begin{aligned}
+  \partial_t\!\Bigl[e^{(k-1)t/2}\bigl(\partial_t g - \tfrac{k-1}{2}\,g\bigr)\Bigr]
+   &= e^{(k-1)t/2}\!\Bigl[\tfrac{k-1}{2}\bigl(\partial_t g - \tfrac{k-1}{2}\,g\bigr)
+      + \bigl(\partial_t^2 g - \tfrac{k-1}{2}\,\partial_t g\bigr)\Bigr]\\
+   &= e^{(k-1)t/2}\!\Bigl[\partial_t^2 g - \tfrac{(k-1)^2}{4}\,g\Bigr].
+\end{aligned}
+\]
+The two terms with $\partial_t g$ cancel exactly, so no first derivative is left.  With
+$\partial_y = y^{-1}\partial_t$ this gives
+\[
+  \partial_y(y^k\,\partial_y f)
+  = y^{-1}\,\partial_t(y^k\,\partial_y f)
+  = y^{-1}\,e^{(k-1)t/2}\!\Bigl[\partial_t^2 g - \tfrac{(k-1)^2}{4}\,g\Bigr].
+\]
+
+\textbf{Step 4.}\ \,
+Multiply by $-y^{2-k}$:
+\[
+  L_k f
+  = -y^{2-k}\,\partial_y(y^k\,\partial_y f)
+  = -y^{1-k}\,e^{(k-1)t/2}\!\Bigl[\partial_t^2 g - \tfrac{(k-1)^2}{4}\,g\Bigr].
+\]
+Here $y^{1-k} = e^{-(k-1)t}$, so $y^{1-k}\,e^{(k-1)t/2} = e^{-(k-1)t/2}$, and
+\[
+  L_k f
+  = e^{-(k-1)t/2}\!\Bigl[-\partial_t^2 g + \tfrac{(k-1)^2}{4}\,g\Bigr].
+\]
+
+\textbf{Step 5.}\ \,
+Apply~$U$.  Its factor $e^{(k-1)t/2}$ cancels the factor $e^{-(k-1)t/2}$ in front, so
+\[
+  U\,L_k\,U^{-1}\,g
+  = U(L_k f)
+  = -\partial_t^2 g + \tfrac{(k-1)^2}{4}\,g
+  = \bigl(-\partial_t^2 + V_0(k)\bigr)\,g.
+\]
+
+\textbf{Domains.}\ \,
+The map~$U$ takes $C_c^\infty((0,\infty))$ onto $C_c^\infty(\RR)$ and, by Step~2, the form
+$\int |f'|^2\,y^k\,dy$ to $\int |\partial_t g - \tfrac{k-1}{2}\,g|^2\,dt
+= \int \bigl(|\partial_t g|^2 + V_0(k)\,|g|^2\bigr)\,dt$, because the mixed term is a derivative
+and integrates to zero.  So $U$ takes the Friedrichs extension of the first form to that of the
+last one, which is $-\partial_t^2 + V_0(k)$ with its usual domain, the Sobolev space $H^2(\RR)$.
+\end{proof}
+
+\begin{remark}[Spectrum]
+\label{rem:liouville_spec}
+On the wave $e^{i\xi t}$ the operator $-\partial_t^2 + V_0$ is multiplication by
+$V_0 + \xi^2$.  The wave is not in $L^2(\RR, dt)$, so it is only a \emph{generalized}
+eigenfunction.  For $\xi \in \RR$ the numbers $V_0 + \xi^2$ fill $[V_0, \infty)$.  This is
+the spectrum of $-\partial_t^2 + V_0$ on $L^2(\RR, dt)$, and it is purely absolutely
+continuous.  In particular no eigenfunction is in $L^2(\RR, dt)$.  At $k = 3/2$, $V_0 = 1/16$.
+
+By Lemma~\ref{lem:liouville}, the same holds for $L_k$ on $L^2(d\mu_P)$, with
+$y^{-(k-1)/2+i\xi}$ in place of the wave.  This is the principal-series continuous spectrum of
+the K-type-$k$ representation of $\mathrm{SL}(2,\RR)$ (\cite{lang1985}, Ch.~VI;
+\cite{bump1997}, \S2.4--2.5).  We call its lowest point $V_0$ the \emph{spectral floor}
+(the continuous threshold of the main paper).
+\end{remark}
+
+%% =====================================================================
+\section{The Roelcke/Bridge identity}
+\label{sec:roelcke_bridge}
+%% =====================================================================
+
+The spectral floor of~$L_k$ is written in two ways in the literature, because there are two
+conventions for the zero point.  Take $k = 3/2$.  In the Bridge convention the constant function
+is at~$0$, since $L_k$ takes it to zero, and the floor is at~$1/16$.  In the Selberg--Roelcke
+convention the constant function is at~$3/16$ and the floor at~$1/4$.  In both, the floor lies
+$1/16$ above the constant function.
+
+The Bridge convention (Paper~02p, \S1) writes~$L_k$, seen through~$U$, as
+$-\partial_t^2 + V_0$ with
+\begin{equation}
+  \label{eq:V0_def}
+  V_0(k) := \frac{(k-1)^2}{4}.
+\end{equation}
+The Selberg--Roelcke convention (\cite{neururer2016}, \cite{iwaniec_spectral2002}) uses the
+Casimir operator of $\mathrm{SL}(2,\RR)$, which commutes with the group and plays the part of
+the Laplacian.  It writes the Casimir spectrum as $s(1-s)$, with $s = k/2$ at the K-type-$k$
+ground level, the level of the constant function.  This gives
+\begin{equation}
+  \label{eq:roelcke_def}
+  \lambda_0^{\mathrm{Roelcke}}(k) := \frac{k}{2}\!\left(1 - \frac{k}{2}\right).
+\end{equation}
+These are different functions of~$k$, but their sum is the same for every~$k$.
+
+\begin{lemma}[Roelcke \,$\Leftrightarrow$\, Bridge identity]
+\label{lem:roelcke_bridge}
+For all real $k$,
+\[
+  V_0(k) + \lambda_0^{\mathrm{Roelcke}}(k) \;=\; \tfrac{1}{4}.
+\]
+At $k = 3/2$, $V_0 = 1/16$ and $\lambda_0^{\mathrm{Roelcke}} = 3/16$,
+partitioning the threshold $1/4$ in a $1{:}3$ ratio.
+\end{lemma}
+
+\begin{proof}
+Expand both:
+\[
+  V_0(k) = \tfrac{(k-1)^2}{4} = \tfrac{k^2}{4} - \tfrac{k}{2} + \tfrac{1}{4},
+  \qquad
+  \lambda_0^{\mathrm{Roelcke}}(k) = \tfrac{k}{2} - \tfrac{k^2}{4}.
+\]
+Then add:
+$V_0 + \lambda_0^{\mathrm{Roelcke}}
+= \bigl(\tfrac{k^2}{4} - \tfrac{k}{2} + \tfrac{1}{4}\bigr)
++ \bigl(\tfrac{k}{2} - \tfrac{k^2}{4}\bigr)
+= \tfrac{1}{4}$.
+For the two values put $k = 3/2$.
+\end{proof}
+
+\begin{remark}[Structural interpretation]
+\label{rem:roelcke_meaning}
+The identity holds because both quantities locate the \emph{same} continuous spectrum on the
+real line, but with different zero points, like degrees Celsius and kelvins.  In the Roelcke
+convention the principal series sits on $\Re(s) = 1/2$, so $s = 1/2 + i\xi$ with $\xi \in \RR$.
+The Casimir eigenvalue is $s(1-s) = 1/4 + \xi^2$, and $\xi^2$ says how far it lies \emph{above}
+the threshold $1/4$.  In the Bridge convention $-\partial_t^2 + V_0$ has the spectrum $[V_0,
+\infty)$, written as $V_0 + \xi^2$, and $V_0$ says how far the floor lies above zero, the level
+of the constant function.  The Liouville unitary (Lemma~\ref{lem:liouville}) identifies the two
+and shifts the floor by $-\lambda_0^{\mathrm{Roelcke}}$, so $V_0 = 1/4 -
+\lambda_0^{\mathrm{Roelcke}}$.
+
+So the identity says that $1/4$ is the canonical threshold of the principal series, and that
+the two conventions split it into two parts. To set a $\lambda_0$ from one equal to a $V_0$
+from the other is a unit error: their sum is~$1/4$.
+\end{remark}
+
+\begin{remark}[Bargmann threshold]
+\label{rem:bargmann_threshold}
+The principal series has Casimir eigenvalues of at least~$1/4$.  Another family, the
+\emph{complementary series}, has smaller ones.  How far down do they go?  Let $k \in (0,2)$,
+equivalently $V_0(k) < 1/4$, equivalently $\lambda_0^{\mathrm{Roelcke}}(k) > 0$.  Then
+$\lambda_0^{\mathrm{Roelcke}}(k)$ is the lower end of the complementary series with K-types
+$k + 2\ZZ$, that is, $k$, $k\pm2$, $k\pm4$ and so on.
+
+To see this, let $v_m$ be a unit vector of K-type~$m$ in a unitary representation (the group
+acts by maps that keep norms) with Casimir eigenvalue~$\lambda$.  The lowering operator, whose
+formula is in the table of Remark~\ref{rem:no_half_shift}, takes it to a vector of
+K-type~$m-2$.  Up to a positive constant that depends only on the normalization, the squared
+norm of this image is
+\[
+  \lambda - \tfrac{m}{2}\bigl(1-\tfrac{m}{2}\bigr)
+  = \lambda + \tfrac{m(m-2)}{4} .
+\]
+At $k = 3/2$ the K-types are $\ldots, -\tfrac12, \tfrac32, \tfrac72, \ldots$, and for these
+three the number is $\lambda + \tfrac{5}{16}$, $\lambda - \tfrac{3}{16}$ and
+$\lambda + \tfrac{21}{16}$.  The middle one is the smallest, and it is positive only for
+$\lambda > \tfrac{3}{16}$.
+
+If all $m \in k + 2\ZZ$ occur and the representation is irreducible (it contains no smaller
+one), these numbers are all positive.  A squared norm is never negative, and if one were zero,
+the K-types from $m$ upward would form a smaller representation.  For $m \in k + 2\ZZ$ the
+product $m(m-2)$ is negative only at $m = k$, so the condition is $\lambda >
+\lambda_0^{\mathrm{Roelcke}}(k)$.  The values $\lambda \geq 1/4$ are the principal series, and
+those with $\lambda_0^{\mathrm{Roelcke}}(k) < \lambda < 1/4$ the complementary series (an empty
+range at $k = 1$).  At $\lambda = \lambda_0^{\mathrm{Roelcke}}(k)$ the lowering operator
+annihilates $v_k$, the representation reduces, and $v_k$ is a \emph{lowest-weight vector}.
+At $k = 1$ this value is~$1/4$, so there the principal series reduces at its lowest point.
+
+The ground state of $L_k$ on a bounded history (main paper, \S5), a function constant in
+$\tau$, sits at this end point.  Its eigenvalue for~$L_k$ is~$0$, that is,
+$\lambda_0^{\mathrm{Roelcke}}(k)$ in the Roelcke convention.  For $k \neq 1$ it lies below the
+continuous threshold, and it is never in the complementary series.  At $k = 3/2$ the end point
+is $3/16$, and the complementary series with these K-types is the range
+$3/16 < \lambda < 1/4$.
+\end{remark}
+
+%% =====================================================================
+\section{No K-type shift from \texorpdfstring{$3/2$ to $1$ in $\mathrm{SL}(2,\RR)$}{3/2 to 1 in SL(2,R)}}
+\label{sec:no_half_shift}
+%% =====================================================================
+
+The default weight in this series of papers is $k_P = 3/2$.  It is a choice and not a derived
+value: the lemmas of this note hold for every real~$k$.  We once fitted the weight to the
+residual streams of two language models, Mistral-7B-v0.3 and Qwen2.5-7B, by making a Rayleigh
+quotient as small as possible.  For both the fit gave $k_R = 1$ ($R$ for Rayleigh).  Could this
+be $k_P$ after a shift by~$-1/2$?  Not by a map that
+commutes with the action of $\mathrm{SL}(2,\RR)$: apart from the zero map, none takes weight
+$3/2$ to weight~$1$.
+
+\begin{remark}[Catalogue of K-type intertwiners]
+\label{rem:no_half_shift}
+On functions on~$\HH$, a matrix acts in weight~$k$ by $F(\tau) \mapsto
+(c\tau+d)^{-k}\,F\bigl((a\tau+b)/(c\tau+d)\bigr)$.  The factor $(c\tau+d)^k$ is called the
+automorphy factor.  (If $k$ is not an integer, take the principal value; then it is an action
+up to factors of modulus~$1$.)  Modular and Maass forms of weight~$k$ are functions that do not
+change, up to such factors, under the matrices of a discrete subgroup such as
+$\mathrm{SL}(2,\ZZ)$.  An \emph{intertwiner} is a nonzero real-linear operator that commutes
+with the action: act first, in the old weight, or last, in the new weight, and you get the same
+function.
+
+The table lists the classical intertwiners on weight-$k$ modular and Maass forms and the
+K-type shift that each of them makes.  The list is not complete: for example,
+$F \mapsto y^k\,\overline{F}$ takes weight $k$ to weight $-k$ for the factor $(c\tau+d)^k$.
+But no intertwiner reaches a weight that the operators of the list do not reach, as we show
+after the table.
+
+\renewcommand{\arraystretch}{1.2}
+\begin{center}
+\begin{tabular}{lcl}
+\toprule
+\textbf{Operator} & \textbf{K-type shift} & \textbf{Reference} \\
+\midrule
+Maass raising $R_k = (\tau-\bar\tau)\partial_\tau + \tfrac{k}{2}$
+  & $k \to k+2$ & \cite{bump1997}, Ch.~2 \\
+Maass lowering $L_k = -(\tau-\bar\tau)\partial_{\bar\tau} - \tfrac{k}{2}$
+  & $k \to k-2$ & \cite{bump1997}, Ch.~2 \\
+Bol operator $D^{k-1}$, $D = \tfrac{1}{2\pi i}\partial_\tau$
+  & $2-k \to k$ \,($\Delta = 2k-2$) & \cite{bringmann2017}, \S5 \\
+Shadow $\xi_k = 2iy^k\,\overline{\partial_{\bar\tau}}$
+  & $k \to 2-k$ & \cite{bringmann2017}, \S5 \\
+Eichler integral $\partial^{1-k}$
+  & $k \to 2-k$ & \cite{bringmann2017}, \S5 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+In this remark $L_k$ is the lowering operator, not the recency operator of
+\S\ref{sec:liouville}.  $R_k$ and $L_k$ act on functions with the automorphy factor
+$\bigl((c\tau+d)/|c\tau+d|\bigr)^k$, and the other three operators on functions with the
+factor $(c\tau+d)^k$.  The Bol operator and the Eichler integral are for integers $k \ge 2$.
+The Eichler integral inverts the Bol operator.  It is determined, and commutes with the
+action, only up to polynomials of degree at most $k-2$, because $D^{k-1}$ takes these to
+zero.
+
+Now let $k$ be the weight of the source in every row.  Then every shift is in
+$\{\pm 2,\;2-2k\}$.  It is either an even integer ($\pm 2$) or has the form $2 - 2k$, which
+takes $k$ to $2-k$.  So the weights reachable from $k$ are
+$(k + 2\ZZ) \cup (-k + 2\ZZ)$, and $k - \tfrac12$ is among them only when
+$k \in \tfrac14 + \ZZ$.
+
+No other intertwiner reaches more.  The matrix $-1 \in \mathrm{SL}(2,\RR)$ shows
+this.  It moves no point of~$\HH$, and its $c\tau+d$ is~$-1$, so with either factor it acts in
+weight $k$ as the scalar $e^{-i\pi k}$.  This is~$i$ in weight~$3/2$ and $-1$ in weight~$1$.
+So an intertwiner~$T$ from $3/2$ to~$1$ would have $T(iF) = -T(F)$ for every~$F$.  Used twice,
+this gives $T(-F) = T(F)$.  But $T(-F) = -T(F)$, so $T(F) = 0$.
+
+In general, let $T \neq 0$ be a real-linear map that carries the action of weight $k$ on a
+complex vector space of functions to the action of weight $m$.  Then
+$T(e^{-i\pi k}F) = e^{-i\pi m}\,T(F)$.  Write $T$ as the sum of a complex-linear and a
+conjugate-linear map; both satisfy this relation.  The first takes the scalar out
+unchanged, the second as its conjugate $e^{i\pi k}$.  If the first is not zero,
+$m \in k + 2\ZZ$, and if the second is not zero, $m \in -k + 2\ZZ$.
+
+The group of rotations $\mathrm{SO}(2)$, the maximal
+compact subgroup of $\mathrm{SL}(2,\RR)$, has character group $\hat{\mathrm{SO}(2)} \cong \ZZ$.  A
+full turn acts as the identity, so $e^{im\theta}$ occurs only for integers~$m$.  This is why
+K-types take integer values when one works on $\mathrm{SL}(2,\RR)$ rather than on its metaplectic
+double cover $\widetilde{\mathrm{SL}_2}$, where they take half-integer values.
+
+\textbf{Consequence.}  Start from K-type $k_P = 3/2$ and apply any composition of the
+operators above.  The shifts by $\pm 2$ reach $3/2 + 2\ZZ$.  The operator $\xi_k$ at $k =
+3/2$ produces weight $1/2$, and from there the shifts by $\pm 2$ reach $1/2 + 2\ZZ$.  So you
+stay in the orbit $\{3/2\} \cup (3/2 + 2\ZZ) \cup (1/2 + 2\ZZ) = \tfrac{1}{2} + \ZZ$, the
+half-odd-integers.  In particular, no chain of these operators reaches $k = 1$, and no other
+intertwiner does.  So none realizes the shift $k_R = k_P - 1/2 = 1$.  This is a
+statement about intertwiners.  Multiplication by $y^{1/2}\,\overline{\theta}$, with $\theta$
+the theta function of weight $1/2$, does take forms of weight $3/2$ to weight $1$, but it
+does not commute with the action of $\mathrm{SL}(2,\RR)$.
+
+\textbf{What this means for these papers.}  The Bridge Theorem (Paper~02p) operates entirely
+within the K-type-$k_P$ principal series of $\mathrm{SL}(2,\RR)$.  Every step in the chain
+\[
+  \{\text{weight-}k_P\text{ Maass forms}\}
+  \xrightarrow{\text{restrict to }i\RR_+}
+  L^2(d\mu_P)
+  \xrightarrow{\;\,U\,}
+  L^2(\RR, dt)
+\]
+keeps the parameter $k_P$.  So any quantity measured on the flat-measure side of $U$ that varies
+independently of $k_P$ does not measure the K-type.  It measures how the Hilbert space is
+realized (self-adjointness condition, Sobolev exponent, or artifact of the basis), and is not
+a structural invariant of the representation.
+
+The value $k_R = 1$ has a simple reason.  On $L^2(\RR, dt)$ the recency operator is
+$-\partial_t^2 + (k-1)^2/4$ (Lemma~\ref{lem:liouville}).  On an interval of length~$\Lambda$
+its eigenvalue on the cosine $\cos(n\pi t/\Lambda)$ is $\lambda_n(k) = (k-1)^2/4 +
+(n\pi/\Lambda)^2$.  The fit took the energies $e_n$ of the first twelve cosine modes of the
+signal, which do not depend on~$k$.  Among $k = 1, 1.1, \dots, 3$ it looked for the one that
+makes
+\[
+  \frac{\sum_{n\ge1} \lambda_n(k)^2\, e_n}{\sum_{n\ge0} e_n}
+\]
+smallest.  Every $\lambda_n(k)$ with $n \ge 1$ is positive and grows with $(k-1)^2$.  So the
+minimum is at $k = 1$ for every signal that has some energy outside mode~$0$.  The fit says
+nothing about the two models, and $k_R$ is not a measurement of~$k_P$.
+
+The flat measure singles out the value~$1$ in a second way.  Leave out the factor
+$e^{(k-1)t/2}$ of~$U$.  In the coordinate~$t$ the recency operator is then $-\partial_t^2 +
+(1-k)\partial_t$.  On the flat measure integration by parts changes the sign of the last term,
+so the operator can be self-adjoint only at $k = 1$.  This too holds whatever $k_P$ is.  The
+two parameters $k_R$ and $k_P$ are of different kinds and cannot be related by an
+$\mathrm{SL}(2,\RR)$-intertwiner: every intertwiner from weight $k_P = 3/2$ ends in a weight
+in $\tfrac{1}{2} + \ZZ$.
+\end{remark}
+
+%% =====================================================================
+\section*{Acknowledgments}
+%% =====================================================================
+
+Claude assisted with the symbolic verification of
+Lemma~\ref{lem:liouville} (Steps~3 and~5 in particular were checked
+against an independent SymPy computation), the algebraic expansion
+underlying Lemma~\ref{lem:roelcke_bridge}, and the catalogue of
+classical weight-shift operators in Remark~\ref{rem:no_half_shift}
+together with the identification of relevant precedents in the
+modular-forms literature.  The mathematical claims and their
+interpretation are the author's sole responsibility.
+
+In December 2026 Anthropic's Claude, through Claude Code, reviewed this paper and corrected what
+the review showed to be wrong. It also proved in Lean the statements that the README file in
+\texttt{lean/MeasureDeformation}, in the repository \href{https://github.com/johnzfitch/lean-proofs}{\texttt{lean-proofs}}, lists as proved. On
+25~December 2026, at the author's request, it rewrote the text to make it simpler to read.
+
+
+\bibliographystyle{amsplain}
+\bibliography{shadow_series}
+
+\end{document}

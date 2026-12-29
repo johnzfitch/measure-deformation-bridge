@@ -1,0 +1,85 @@
+
+0. Accuracy: largest relative change of sigma_0..sigma_4 between q = 200 and q = 300 nodes
+------------------------------------------------------------------------------------------
+alpha = 0.0: 8.9e-15
+alpha = 0.5: 1.1e-14
+alpha = 1.0: 8.9e-15
+
+1. Appendix A, the table: k = 3/2, L = 4.605
+--------------------------------------------
+alpha  sigma_0   sigma_1   sigma_2   sigma_3   sigma_4   sigma_0/sigma_1  sigma_1/sigma_2
+0.0    1.1104    0.3868    0.10090   0.02348   0.00518   2.8710           3.8330
+0.2    1.8588    0.6070    0.15918   0.03715   0.00821   3.0625           3.8131
+0.3    2.4964    0.7575    0.19925   0.04665   0.01032   3.2955           3.8018
+0.5    4.7683    1.1905    0.31057   0.07334   0.01629   4.0053           3.8333
+0.8    13.8774   2.4853    0.60257   0.14348   0.03217   5.5839           4.1245
+1.0    29.4980   4.2626    0.94715   0.22363   0.05048   6.9202           4.5005
+Section 2: sigma_n(1)/sigma_n(0), n = 0..4: [26.5656 11.0215  9.3868  9.5228  9.7401]
+Corollary 4.3: F_1 at lambda = 0.1 for T_PT and T_K: 0.7946 0.9771
+
+2. Appendix A: the order at 21 values of alpha, and the identity Op. 3 = D T_PT D
+---------------------------------------------------------------------------------
+sigma_0 > ... > sigma_11 > 0 at alpha = 0, 0.05, ..., 1: True
+norm(T_3 - D T_PT D)/norm(T_3) on the grid: 2.9959279327946414e-16
+norm(U T_K U^-1 - T_3)/norm(T_3), where U T_K U^-1 has the kernel (y+y')^-k (y y')^((k-1)/2): 3.254577368510608e-16
+
+3. Appendix A and Section 3.1: eigenfunctions of T_PT against cosines and Robin eigenfunctions
+----------------------------------------------------------------------------------------------
+with cos(n pi (t-a)/L), n = 0..5:       [0.9909 0.9982 0.9898 0.9847 0.9603 0.9136]
+with the Robin eigenfunctions, n = 0..5: [0.9352 0.9373 0.9736 0.9774 0.9563 0.9111]
+
+4. Appendix A: C_n = sigma_n(0) / symbol(n pi / L) at L = 30
+------------------------------------------------------------
+[0.9772 0.9388 0.913  0.8982 0.8923]
+
+5. Remark 4.5: geometric interpolation
+--------------------------------------
+largest |log sigma_n(alpha) - linear| / |log sigma_n(1) - log sigma_n(0)|, n = 0..4: [0.057  0.0331 0.0039 0.0053 0.0031]
+mode 2: geometric mean 0.3091  sigma_2(1/2) = 0.3106
+mode 0: geometric mean 5.7231  sigma_0(1/2) = 4.7683
+
+6. Observation after Proposition 4.7, Remark 4.8 and Corollary 4.9
+------------------------------------------------------------------
+sigma_0/sigma_1 strictly increasing on alpha = 0, 0.05, ..., 1 for all 12 pairs (k, L): True
+gap ratios 2.871 6.9202  quotient 2.4103
+sigma_1/sigma_2 at alpha = 0, 0.3, 1: [3.833, 3.8018, 4.5005]
+F_0/F_1 at matched F_0 = 0.92: 1.1497 1.4736  quotient 1.2818
+
+7. Sections 1.2, 1.6 and 5: the symbol, the ground state and the identity mode
+------------------------------------------------------------------------------
+symbol at xi = 0, 1, 2: [1.6944 0.3006 0.0186]
+h(0) = Gamma(1/2) Gamma(k-1/2)/Gamma(k) = 2.0
+(T_PT g)(t)/g(t) for g = exp((k-1)t/2) at t = -L, -L/2, 0: [1.2152, 1.3039, 0.5759]
+lambda_1 = V_0 + pi^2/L^2 = 0.5279   lambda_3^-2, lambda_3^-4 = 0.0553 0.00306
+overlap of v_0 with psi_0: 0.9352
+filter fidelity of v_0 and v_1 under T_K at L = 4.605: [0.9164, 0.9236]
+under T_PT at L = 4.605: v_0 0.89056, v_1 0.80236, v_0 above v_1: True
+under T_PT at L = 8.0: v_0 0.89778, v_1 0.89246, v_0 above v_1: True
+under T_PT at L = 8.5: v_0 0.89811, v_1 0.89799, v_0 above v_1: True
+under T_PT at L = 8.55: v_0 0.89814, v_1 0.89850, v_0 above v_1: False
+under T_PT at L = 8.6: v_0 0.89817, v_1 0.89900, v_0 above v_1: False
+under T_PT at L = 9.0: v_0 0.89836, v_1 0.90271, v_0 above v_1: False
+
+8. Appendix B: the predicted ratios
+-----------------------------------
+symbol(n pi/L)/symbol(pi/L), n = 2, 3, 4: [0.1714 0.0247 0.0034]
+sigma_n/sigma_1, n = 2, 3, 4:            [0.2609 0.0607 0.0134]
+kernel at the ratio 2 against its largest value: 0.9154520639587188
+
+9. Section 6.1: the RoPE factor theta(z) = exp(i Omega z) has a law of modular type only for translations
+---------------------------------------------------------------------------------------------------------
+gamma = (2.0 1.0; 3.0 2.0), k = 1.5:  y, |theta(gamma(iy))|, |ciy+d|^k |theta(iy)|: [(10.0, np.float64(0.98137), 6.83e-06), (100.0, np.float64(0.998113), 7.68e-71), (1000.0, np.float64(0.999811), 0.0)]
+gamma = (0.0 -1.0; 1.0 0.0), k = 12.0:  y, |theta(gamma(iy))|, |ciy+d|^k |theta(iy)|: [(10.0, np.float64(0.843665), 41400.0), (100.0, np.float64(0.983144), 1.48e-50), (1000.0, np.float64(0.998301), 0.0)]
+gamma = (1.0 0.0; 0.5 1.0), k = -4.0:  y, |theta(gamma(iy))|, |ciy+d|^k |theta(iy)|: [(10.0, np.float64(0.520042), 6.12e-11), (100.0, np.float64(0.934286), 2.36e-81), (1000.0, np.float64(0.993223), 0.0)]
+c = 0: gamma z = a^2 z + a b.  theta(gamma z)/theta(z) at two points, for a = 1.3, b = 0.4: [np.complex128(0.1286+0.3695j), np.complex128(-0.2908+0.2617j)] (not constant)
+translation z -> z + b, b = 0.4: theta(z + b)/theta(z) at two points and exp(i Omega b): [np.complex128(0.777573+0.628793j), np.complex128(0.777573+0.628793j)] (0.777573+0.628793j)
+dilation z -> base^(-2/d) z takes theta_l to theta_(l+1): largest error for l = 0..30 at z = 0.3 + 0.8i: 1.1188630228279524e-16
+
+10. Appendix D: the spectral profile test
+-----------------------------------------
+correlation of log F_n with log symbol(n pi/L), n = 0..7, lambda = 0.1:
+  Gauss nodes, q = 200:   0.9873
+  midpoint rule, N = 600: 0.9873
+other choices (Gauss nodes):
+  7 and 9 modes at lambda = 0.1:       [0.9838, 0.99]
+  8 modes at lambda = 0.05 and 0.2:    [0.9777, 0.9938]

@@ -1,0 +1,1366 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage{etch-math}
+\setlength{\emergencystretch}{2em}
+
+\newcommand{\HH}{\mathbb{H}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\sess}{\mathcal{S}}
+\newcommand{\norm}[1]{\lVert #1 \rVert}
+\newcommand{\abs}[1]{\lvert #1 \rvert}
+\newcommand{\ip}[2]{\langle #1,\, #2 \rangle}
+\DeclareMathOperator{\tr}{tr}
+
+% unicode-math sets its symbols at \begin{document}, so these have to follow it
+\AtBeginDocument{%
+  \renewcommand{\Im}{\operatorname{Im}}%
+  \renewcommand{\Re}{\operatorname{Re}}%
+}
+
+% One counter for every numbered statement, so that no two printed labels carry
+% the same number and the numbering other papers cite is kept.
+\makeatletter
+\let\c@definition\c@tcb@cnt@theorem
+\let\c@hypothesis\c@tcb@cnt@theorem
+\let\c@remark\c@tcb@cnt@theorem
+\makeatother
+
+% summary panel on the kit's secondary plate
+\newtcolorbox{summarybox}[1][]{esmath-thmbox-mid, title={#1}}
+
+\hypersetup{
+  pdftitle={The Measure Deformation Bridge: Resolving the bounded-interval operator problem for spectral memory, with applications to positional encoding, attention classification, and the 60-year lineage of the spectral hierarchy},
+  pdfauthor={John Zachary Fitch}}
+
+\begin{document}
+
+\begin{center}
+\estitle{The Measure Deformation Bridge}\\[4pt]
+\essubtitle{Resolving the bounded-interval operator problem for spectral memory, with applications to positional encoding, attention classification, and the 60-year lineage of the spectral hierarchy}\\[10pt]
+{\eshead\normalsize John Zachary Fitch}\\[3pt]
+{\footnotesize Independent Researcher \,\textperiodcentered\, \texttt{zack@internetuniverse.org} \,\textperiodcentered\, ORCID \href{https://orcid.org/0009-0007-7953-1531}{0009-0007-7953-1531}}\\[3pt]
+{\eshead\footnotesize March 2026, revised December 2026}
+\end{center}
+
+\esrule
+\begin{abstract}
+\noindent
+The paper series ``Every Context Casts a Shadow'' puts past sessions with a
+language model on a line by recency and reconstructs their content with a fixed kernel.
+The kernel splits the history into modes, and its eigenvalues determine how well
+each mode is kept.  The implementation and the theory of the series use different
+operators on bounded intervals.  We connect the two by
+a one-parameter family $\{T_\alpha\}_{\alpha \in [0,1]}$, in which the same
+convolution kernel $(2\cosh((t{-}s)/2))^{-k}$ acts on
+$L^2([a,b], e^{-\alpha t}\,dt)$.  At $\alpha = 0$ this is the operator of the
+implementation, and at $\alpha = 1$ it is the operator of the theory.  The fidelity
+hierarchy, in which mode~0 is kept best, then mode~1, and so on, is preserved at
+every~$\alpha$, because the kernel is strictly totally positive for every weight $k > 0$.
+
+The construction connects to further structure.  The symbol of the
+kernel, $\abs{\Gamma(k/2+i\xi)}^2/\Gamma(k)$, is, up to a constant factor, the spectral density of
+the dilation subgroup in the lowest-weight vector of the weight-$k$
+discrete series.  Each frequency of RoPE positional encoding gives an inner function
+on~$\HH$.  For a signal that is the product of these inner functions and an outer function, the
+inner--outer factorization gives a reading of the $x$-coordinate as position.  Whether RoPE
+leads to modular structure stays open.  For approximately harmonic residual streams the maximum
+principle puts the largest activations at one of the two ends of the context, the
+beginning or the current token.  We give a condition under which it is the beginning,
+where attention sinks are seen.  Bargmann's classification
+of $\mathrm{SL}(2,\RR)$ representations suggests a classification of attention heads
+into three types.  The gap $(k{-}1)^2/4$ is the continuous threshold of the
+weight-$k$ Laplacian.  The shadow pipeline is a Galerkin method, and under $m$-fold
+Sobolev regularity its truncation error improves from $O(r^{-4})$ to $O(r^{-4m})$.
+
+Each of these connects to a classical result, by Mehler (1881), Euler
+(1730), Bargmann (1947), Harish-Chandra (1958), Selberg (1965),
+Beurling (1949), Evans (1998) or Aubin (1972).  In the spectral hierarchy the subject
+comes first, then the direction, then the detail.  This order gives a common reading of six
+decades of neural network results, from Rosenblatt (1962) through the forget gate of the
+LSTM (2000) to attention (2015).  Two predictions about networks were measured, and both
+fail: the residual streams of three small language models do not become harmonic with depth, and the
+principal components of twelve recurrent networks do not follow the symbol.
+\end{abstract}
+
+\smallskip
+\noindent\textit{2020 Mathematics Subject Classification:} 11F37,
+47B35, 68T07.\\
+\textit{Keywords:} truncated convolution operator, measure deformation,
+total positivity, Beurling--Lax factorization, spectral
+hierarchy, mock modular forms.
+
+\tableofcontents
+\newpage
+
+
+%% =======================================================================
+\section{Classical Background}
+\label{sec:classical}
+%% =======================================================================
+
+Put the past sessions with a language model on a line by recency.  The newest
+session has the recency $y = 1$, and older ones have smaller~$y$.  In the
+log-recency $t = \log y$ a history is an interval $[-L,0]$.  Anything you follow
+across the sessions is a function on this interval.  It is a sum of simpler shapes
+called \emph{modes}, like the overtones of a string.
+
+The papers of this series reconstruct such a function with a fixed kernel, the
+Eichler kernel.  The kernel gives an integral operator with eigenvalues
+$\sigma_0 > \sigma_1 > \cdots > 0$, one for each mode.  The reconstruction keeps the
+fraction $F_n = \sigma_n/(\sigma_n+\lambda)$ of mode~$n$, its \emph{fidelity}, where
+$\lambda > 0$ is the regularization.  So mode~0 is kept best, then mode~1, and so on.
+This order is the \emph{fidelity hierarchy}, and we also call it the \emph{spectral
+hierarchy}.  We read mode~0 as the subject of the history, mode~1 as its direction, and
+the higher modes as detail.
+
+An integral operator needs a kernel and a measure.  In this series the theory uses one
+pair and the implementation another.  Take the default weight $k = 3/2$ and a history
+back to recency $1/100$, so $L = 4.605$.  Then the operator of the theory has
+$\sigma_0 = 29.5$ and $\sigma_1 = 4.26$, and the operator of the implementation has
+$1.11$ and $0.39$.  The fidelity tables of the series are computed with the second operator.
+So do they say anything about the first?
+
+They do.  At the same~$\lambda$, each fidelity of the second operator is a lower bound for
+that of the first.  In log-recency the two operators can be written with the
+same kernel, and then only the measures differ.  The implementation has $dt$, and the
+theory has $e^{-t}\,dt$.  So we put the measures $e^{-\alpha t}\,dt$ between them and let
+$\alpha$ go from $0$ to~$1$.  \Cref{thm:main} says that the eigenvalues keep their strict
+order at every~$\alpha$, and that each of them grows with~$\alpha$.
+
+The weight $3/2$ is the default of the series.  It is a choice and not a derived value:
+\cref{thm:main} and the propositions of \S\ref{sec:bridge} hold for every $k > 1$, and the
+numbers at $k = 3/2$ are examples.
+
+The theorem and the propositions are about the operators.  Hypotheses~\ref{hyp:sink}
+and~\ref{hyp:heads} are about language models and are not proved.
+Remark~\ref{rem:status} says what is predicted and not shown, and what measurements on
+three small models gave.  The lineage in \S\ref{sec:lineage} is a reading of older results.
+
+This section collects the classical facts behind the kernel.  Of these,
+\S\ref{sec:bridge} needs only equation~\eqref{eq:plancherel} and the last two subsections.
+
+\subsection{The Mehler--Fock transform (1881)}
+
+The Fourier transform writes a function on the line as a superposition of waves.  The
+Mehler--Fock transform does the same in hyperbolic geometry, for functions of a
+distance~$r$.  It is the spectral decomposition underlying the entire paper series
+(Mehler~\cite{mehler1881}; Fock~\cite{fock1943}; Lebedev~\cite{lebedev1965}, Ch.~7--8):
+the eigenfunction expansion of the Laplacian on the positive real half-line equipped with
+hyperbolic geometry.  The waves are the associated Legendre (conical) functions
+$P^{(k)}_{-1/2+i\tau}(\cosh r)$.
+
+\subsection{The spectral symbol as Euler's beta integral}
+
+On the whole line the Fourier transform turns convolution by $(2\cosh(u/2))^{-k}$ into
+multiplication by
+\begin{equation}
+  \hat\sigma(\xi) = \frac{\abs{\Gamma(k/2+i\xi)}^2}{\Gamma(k)}.
+  \label{eq:plancherel}
+\end{equation}
+This function is the \emph{symbol} of the kernel.  It says how strongly the kernel passes
+a wave of frequency~$\xi$.  At $k = 3/2$ it is $1.69$ for $\xi = 0$, $0.30$ for
+$\xi = 1$ and $0.019$ for $\xi = 2$.  So slow changes along the history pass, and fast ones
+are damped.  To get the formula, put $x = e^u$.  The Fourier integral becomes Euler's beta
+integral $B(k/2-i\xi,\, k/2+i\xi)$ (Euler~\cite{euler1772}; Whittaker \&
+Watson~\cite{whittaker_watson}, \S12.4).
+
+The symbol also has a meaning in representation theory.  Up to a constant factor it is the spectral density of
+the dilation subgroup in the lowest-weight vector of the weight-$k$
+discrete series (\cite{fitch2026classical}, Theorem~5.3(b)).  In other words, let the
+dilations $\tau \mapsto e^u\tau$ of the upper half-plane act on this vector.  The symbol
+says how much of each frequency the vector contains.  If you do not know this
+representation theory, you need only the formula.  The symbol decays like
+$\abs{\xi}^{k-1}e^{-\pi\abs{\xi}}$.
+
+The Plancherel density of $\mathrm{SL}(2,\RR)/\mathrm{SO}(2)$ is a different function.  It
+weighs the frequencies when a function on the hyperbolic plane is split into waves.  It is
+$\abs{c(\xi)}^{-2} \propto \xi\tanh\pi\xi$ with $c$ the Harish-Chandra
+$c$-function~\cite{harishchandra1958}, and it increases with $\abs{\xi}$.
+
+\subsection{The $c$-function and scattering}
+
+A spherical function $\varphi_\lambda$ is an eigenfunction of the hyperbolic Laplacian
+that depends only on the distance~$r$ from one point.  Here $\lambda$ is a frequency and
+not the regularization.  Far out, $\varphi_\lambda$ looks like two waves that run in
+opposite directions, and the $c$-function gives their amplitudes:
+$\varphi_\lambda(r) \sim e^{-r/2}\bigl(c(\lambda)\,e^{i\lambda r} +
+c(-\lambda)\,e^{-i\lambda r}\bigr)$ as $r \to \infty$.  The ratio
+$c(-\lambda)/c(\lambda)$ of incoming to outgoing amplitudes is a
+scattering phase (Gurarie~\cite{gurarie1992}, Ch.~VI--VII).
+
+The parallel with shadow memory is an analogy.  The pipeline of the series writes a
+record of the past sessions, their \emph{shadow}, at position~0 of the new session.
+A new session begins where the history ends, so on the axis of past sessions position~0
+stands at the recent end $y = 1$.  Shadow injection there supplies the boundary condition
+that determines how the spectral modes propagate into the new session.  The Eichler
+integral $g^*(\tau) = c_k\int_{-\bar\tau}^{i\infty}
+\overline{g(-\bar z)}\,(z+\tau)^{-k}\,dz$ uses the shadow only above the current point.  No
+session lies above $y = 1$, so at the present this integral is zero, and the pipeline does
+not evaluate it.  Its shadow tokens stand in for the session period integral, which runs
+over the whole axis $(0,\infty)$ (\cite{fitch2026classical}, Theorem~4.6).
+
+\subsection{The resolvent kernel (Fay, 1977)}
+\label{sec:fay_resolvent}
+
+The resolvent $(z - \Delta_r)^{-1}$ inverts the Laplacian after a shift by~$z$.  It has a
+pole where $z$ is an eigenvalue, and the residue there is, up to a factor, the projection
+onto the eigenspace.  Fay~\cite{fay1977} computed the Fourier coefficients of the
+resolvent on $\Gamma\backslash\HH$.  The Eichler kernel appears in it as a residue.
+
+On $L^2(\HH)$ at weight $k > 1$ the resolvent has a pole at spectral parameter
+$s = k/2$.  The residue is a multiple of the projection onto the lowest-weight
+eigenspace.  This space consists of the functions $y^{k/2}f$ with $f$ in the Bergman space
+$A^2_k(\HH)$, a space of square-integrable holomorphic functions.  The kernel of the
+projection is the weight-$k$ Bergman kernel, which on the imaginary axis is a
+multiple of $(yy')^{k/2}(y{+}y')^{-k}$.  This product is the convolution kernel
+$(2\cosh(u/2))^{-k}$ with $u = \log(y/y')$.
+
+This is a spectral reading of the Bergman restriction in \cite{fitch2026classical},
+Theorem~3.5, not an independent characterization.  Away from the pole the resolvent
+kernel is logarithmically singular on the diagonal and is not a
+multiple of $(y{+}y')^{-k}$.
+
+\subsection{Positive definiteness (Schoenberg, 1938)}
+
+A kernel $K$ is positive definite if $\sum_{i,j} c_ic_j\,K(y_i,y_j) \geq 0$ for all finite
+lists of points $y_i$ and real numbers $c_i$.  Take $(y{+}y')^{-k}$ at $k = 1$, the points
+$1$ and $2$, and the numbers $1$ and $-1$.  The sum is
+$\frac12 + \frac14 - \frac23 = \frac1{12}$, which is positive.
+
+In general $(y{+}y')^{-k}$ is positive definite on $(\RR_{>0},+)$.  The reason is that
+$\varphi(s) = s^{-k}$ is completely monotone (its derivatives alternate in sign), so it is the Laplace
+transform of a positive measure (Bernstein~\cite{bernstein1928}).  Each
+$e^{-u(y+y')}$ is a product $e^{-uy}e^{-uy'}$, so for each $u$ the sum is a square.
+Schoenberg~\cite{schoenberg1938} gives the companion statement:
+$\varphi \circ N$ is positive definite whenever $N \geq 0$ is of
+negative type.
+
+\subsection{The bounded-interval truncation}
+
+The recency operator $L_k u = -y^{2-k}(y^k u')'$ measures how much a function changes
+along the history.  On a bounded history $[\epsilon,Y]$ it comes with the Neumann
+conditions $u'(\epsilon) = u'(Y) = 0$ (\cite{fitch2026shadow}, Definition~5.1).
+
+In log-coordinates $t = \log y$ the history is $[a,b] = [\log\epsilon, \log Y]$.  The
+Liouville transformation~\cite{liouville1837,titchmarsh1962} is
+$Uf(t) = e^{(k-1)t/2}f(e^t)$.  It converts $L_k$ to $-\partial_t^2 + V_0$ with
+$V_0 = (k{-}1)^2/4$.  The Neumann conditions become Robin conditions on $[a,b]$, which tie
+the slope at an end to the value there.  It converts the kernel operator, with kernel
+$(y{+}y')^{-k}$ and measure $y^{k-2}dy$, to one with kernel
+$e^{-(t+s)/2}(2\cosh((t{-}s)/2))^{-k}$.
+
+Without the first factor this is a convolution.  On~$\RR$ the Fourier transform
+simultaneously diagonalizes the convolution and $-\partial_t^2 + V_0$: both multiply each
+wave $e^{i\xi t}$ by a number.  On $[a,b]$ the truncation breaks this.
+
+For example, take $e^{(k-1)t/2}$, which is the constant function~$1$ seen through~$U$.  At
+$k = 3/2$ the convolution on the whole line multiplies it by~$2$ (\S\ref{sec:complementary}).
+On an interval of length $L = 4.605$ the part of the kernel beyond the two ends is missing.
+Now the result divided by the function is $1.22$ at the old end, $1.30$ in the middle and
+$0.58$ at the new end, so the result is no longer a multiple of the function.  That is the
+problem: on a bounded history you cannot read the eigenvalues of the convolution off those of~$L_k$.
+
+
+%% =======================================================================
+\section{The Problem: Three Operators}
+\label{sec:problem}
+%% =======================================================================
+
+As they are defined, the operators of the theory and of the implementation have different
+kernels and different measures.  The
+definition lists the two operators and a third one, which helps to compare them.  The third
+is the operator of the theory, moved by the map~$U$ to the space of the implementation.
+
+\begin{definition}[Three operators]
+\label{def:ops}
+Fix $k > 1$, $0 < \epsilon < Y = 1$, $L = \log(Y/\epsilon)$,
+$[a,b] = [\log\epsilon, 0]$.
+
+\textbf{Op.~1:} $T_K$ on $L^2([\epsilon,Y], y^{k-2}dy)$.  Kernel
+$(y{+}y')^{-k}$.  The \textbf{theory's operator}.
+
+\textbf{Op.~2:} $T_{\mathrm{PT}}$ on $L^2([a,b], dt)$.  Kernel
+$(2\cosh((t{-}s)/2))^{-k}$.  The \textbf{implementation's operator}.
+
+\textbf{Op.~3:} $UT_K U^{-1}$ on $L^2([a,b], dt)$.  Kernel
+$e^{-(t+s)/2}(2\cosh((t{-}s)/2))^{-k}$.  Unitarily equivalent
+to~Op.~1.
+\end{definition}
+
+The measure $y^{k-2}dy$ of Op.~1 is called the \emph{Petersson measure}.
+
+At $k = 3/2$, $L = 4.605$ the first five eigenvalues of Op.~1 are
+$29.5, 4.26, 0.95, 0.22, 0.05$, and those of Op.~2 are
+$1.11, 0.39, 0.10, 0.023, 0.005$.  Both lists are strictly ordered.
+The magnitudes differ by a factor that depends on the mode.  It is $26.6$ for mode~0 and
+$9.4$ for mode~2.
+
+
+%% =======================================================================
+\section{Four Paths}
+\label{sec:paths}
+%% =======================================================================
+
+Here are four ways to try to connect the two operators.  The first three do not do it, but
+each gives something that the fourth uses: the reason for the ordering, an identity between
+the operators, and the fact that only the measure is different.
+
+\subsection{Path A: Corrected functional calculus}
+
+On the whole line $T_{\mathrm{PT}}$ is a function of~$L_k$.  This path asks for a corrected
+version of that on $[a,b]$.  But there $T_{\mathrm{PT}}$ does not commute with $L_k$, so the two
+do not have the same eigenfunctions.  At $k = 3/2$, $L = 4.605$ the overlap of the first five
+eigenfunctions of $T_{\mathrm{PT}}$ with the Robin eigenfunctions, those of~$L_k$, is
+93--98\%, not 100\%.
+
+One can still look for another differential operator that commutes with~$T_{\mathrm{PT}}$.  For
+the sinc kernel there is one, by the theory of Slepian, Landau and
+Pollak~\cite{slepian1961}.  Gaillac and Gautier~\cite{gaillac2021} extended this theory to
+the $\mathrm{sech}$ kernel, which is our case $k = 1$.  There $T_{\mathrm{PT}}$ commutes
+with a singular Sturm--Liouville operator.  This is part of the bispectrality framework of
+Duistermaat and Gr\"unbaum~\cite{duistermaat1986}.  The result of Gaillac and Gautier does
+not extend from $k = 1$ to $k > 1$.  For $k > 1$ no differential operator of positive order with smooth
+coefficients on $[a,b]$ commutes with $T_{\mathrm{PT}}$, and none has all
+eigenfunctions of~$T_{\mathrm{PT}}$ among its own
+(\cite{fitch2026shadow}, Remark~5.14; for commuting operators of order
+two see also Grabovsky and Hovsepyan~\cite{grabovsky2021}).  So this path is closed.
+
+The ordering of the eigenvalues does not need a commuting operator.
+For every $k > 0$ the kernel is strictly totally positive
+(proof of \cref{thm:main}; cf.\ Schoenberg~\cite{schoenberg1951} on
+P\'olya frequency functions).  The theory of such kernels, by Gantmacher and
+Krein~\cite{gantmacher_krein1950}, gives simple eigenvalues without perturbation theory.
+We explain both terms before \cref{thm:main}.
+
+\subsection{Path B: $T_{\mathrm{PT}}$ as primary object}
+
+This path leaves $L_k$ out and studies $T_{\mathrm{PT}}$ itself.  It is a truncated
+convolution with symbol~$\hat\sigma$.  Toeplitz asymptotics, the limit theorems for
+matrices and kernels that depend only on a difference such as $t-s$ (Grenander--Szeg\H{o}~\cite{grenander_szego1958}; for matrices with
+simple-loop symbols, \cite{bbgm2015}), describe its spectrum as
+$L \to \infty$.  At a fixed $L$ the strict ordering comes from total
+positivity.  The bridge to $T_K$ is the identity
+$UT_K U^{-1} = D\,T_{\mathrm{PT}}\,D$, where $D$ is multiplication by $e^{-t/2}$.  You can read
+it off the kernel of Op.~3, because $e^{-(t+s)/2} = e^{-t/2}\,e^{-s/2}$.
+
+\subsection{Path C: Unitary completion}
+
+A unitary map does not change the spectrum.  The spectra of the two operators are different,
+so there is no unitary equivalence between them in a fixed~$L^2$.  This failure shows where
+the gap is.  It is entirely a question of which measure the Hilbert space carries.
+
+\subsection{Path D: The measure deformation (resolution)}
+
+So we keep the kernel and change the measure.  A one-parameter family of operators, with the
+same kernel on different $L^2$ spaces, connects the two.
+
+
+%% =======================================================================
+\section{The Measure Deformation Bridge}
+\label{sec:bridge}
+%% =======================================================================
+
+\begin{definition}[Deformation family]
+\label{def:family}
+For $\alpha \in [0,1]$, define $T_\alpha$ on
+$L^2([a,b], e^{-\alpha t}\,dt)$ by
+$(T_\alpha f)(t) = \int_a^b (2\cosh((t{-}s)/2))^{-k}\,
+f(s)\,e^{-\alpha s}\,ds$.
+\end{definition}
+
+\noindent In the other papers of the series $\alpha$ is a decay constant.  Here it is the
+parameter of the family, and we call the factor $e^{-\alpha t}$ the \emph{tilt}.
+
+Each $T_\alpha$ is self-adjoint, compact and positive, because its kernel is
+symmetric, continuous and positive definite.  At the two ends $T_0 = T_{\mathrm{PT}}$ and
+$T_1 \cong T_K$, where $\cong$ means unitarily equivalent.  For the second, multiply the
+functions by $y^{k/2}$.  This takes $L^2(y^{k-2}dy)$ to $L^2(y^{-2}dy) = L^2(e^{-t}dt)$, and
+the kernel becomes $(yy')^{k/2}(y{+}y')^{-k} = (2\cosh((t{-}s)/2))^{-k}$.
+
+In $y$-coordinates $L^2(e^{-\alpha t}dt) = L^2(y^{-(\alpha+1)}dy)$.  This measure is log-uniform at
+$\alpha = 0$ and weighted toward old sessions at $\alpha = 1$.  For example, take a history back to recency
+$1/100$.  At the newest session the tilt is always~$1$.  At the oldest one it is $1$ for
+$\alpha = 0$, $10$ for $\alpha = 1/2$ and $100$ for $\alpha = 1$.  So a larger $\alpha$ gives
+the old end more weight.
+
+The theorem below says that the hierarchy holds for every tilt.  Eigenvalues can always be
+listed in decreasing order.  Part~(i) says more: no two of them are equal, and none is zero.
+The reason is that the kernel is \emph{strictly totally positive}, which means that every
+determinant made of its values at ordered points is positive.  Here is the smallest case.
+At the two recencies $1/2$ and $1$ the kernel $(y+y')^{-k}$ has the values $1$, $(3/2)^{-k}$ twice, and $2^{-k}$.  The
+determinant is $1\cdot 2^{-k} - (3/2)^{-2k} = 2^{-k} - (9/4)^{-k} > 0$.  By a theorem of
+Gantmacher and Krein~\cite{gantmacher_krein1950} such a kernel has positive and
+\emph{simple} eigenvalues, that is, no two are equal, and the eigenfunction of mode~$n$
+changes sign exactly $n$ times.  The tilt only multiplies the kernel by a positive function of~$t$ and a
+positive function of~$s$.  This does not change the sign of any determinant.  So for every
+tilt the modes still go from coarse to fine.
+
+Part~(iv) is about long histories.  For the implementation every eigenvalue tends to the same
+number $\hat\sigma(0)$, which is $1.69$ at $k = 3/2$.  With a tilt it grows without bound.
+
+\begin{theorem}{Main result: hierarchy invariance}{main}
+For every $\alpha \in [0,1]$, $\lambda > 0$, $k > 1$:
+\begin{enumerate}[label=(\roman*),nosep]
+\item $\sigma_0(\alpha) > \sigma_1(\alpha) > \cdots > 0$.
+\item $F_n(\alpha) = \sigma_n/(\sigma_n+\lambda)$: $F_0 > F_1 > \cdots$
+\item $\sigma_n(\alpha)$ strictly increasing in~$\alpha$.
+\item As $L \to \infty$ with $n$ fixed,
+  $\sigma_n(0) \to \hat\sigma(0)$, while $\sigma_n(\alpha) \to \infty$
+  for every $\alpha > 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) On $L^2([a,b],dt)$ we can write $T_\alpha \cong D_\alpha T_0 D_\alpha$
+with $D_\alpha = e^{-\alpha t/2}$.  Put $y = e^t$ and $y' = e^s$.  Then the
+kernel of $D_\alpha T_0D_\alpha$ is $(y+y')^{-k}$ times a positive
+function of $t$ and a positive function of~$s$, and
+$(y+y')^{-k} = \Gamma(k)^{-1}\int_0^\infty r^{k-1}e^{-yr}e^{-y'r}\,dr$.
+For $y_1 < \cdots < y_m$ and $y'_1 < \cdots < y'_m$, Andr\'eief's
+identity gives
+\[
+  \det\bigl[(y_i+y'_j)^{-k}\bigr]
+  = \Gamma(k)^{-m}\!\!\int\limits_{0<r_1<\cdots<r_m}\!\!
+    \det\bigl[e^{-y_ir_l}\bigr]\,\det\bigl[e^{-y'_jr_l}\bigr]
+    \prod_l r_l^{k-1}\,dr > 0,
+\]
+because both determinants are nonzero with the sign
+$(-1)^{m(m-1)/2}$.  Positive factors do not change the sign of a minor,
+so all minors of the kernel are positive.  By the Gantmacher--Krein
+theorem~\cite{gantmacher_krein1950} the eigenvalues are positive and
+simple.  This holds for every real $\alpha$ and every $k > 0$.
+
+(ii) The function $x/(x+\lambda)$ is strictly increasing.
+
+(iii) For $\alpha < \alpha'$ put $D = D_{\alpha'-\alpha}$ and let $A$
+denote $D_\alpha T_0D_\alpha$, which is injective.  Then
+$T_{\alpha'} \cong DAD$, and $DAD$ has the eigenvalues of $A^{1/2}D^2A^{1/2}$, that is, of
+$A + A^{1/2}(D^2-1)A^{1/2}$.  Since $D^2 > 1$ on
+$[a,0)$, the second term is strictly positive, and Weyl
+monotonicity~\cite{bhatia1997} is strict.
+
+(iv) The case $\alpha = 0$ is
+\cite{fitch2026classical}, Theorem~5.13(c).  For $\alpha > 0$,
+\cref{prop:reflection} gives
+$\sigma_n(\alpha) = e^{\alpha L}\sigma_n(-\alpha)$.  Here
+$\sigma_n(-\alpha)$ is positive and nondecreasing in $L$, because the
+shorter interval $[-L,0]$ gives a compression of the longer one.
+\end{proof}
+
+\begin{corollary}
+$F_n(T_{\mathrm{PT}}) \leq F_n(T_K)$: fidelity tables are
+conservative lower bounds.
+\end{corollary}
+
+\noindent This is part~(iii) at the two ends of the family, since $x/(x+\lambda)$ increases
+with~$x$.  For example, take $k = 3/2$,
+$L = 4.605$ and $\lambda = 0.1$.  Then $F_1$ is $0.795$ for $T_{\mathrm{PT}}$ and $0.977$
+for~$T_K$.
+
+
+\subsection{Factorization symmetry}
+
+You can also tilt in two equal steps, because the factor $e^{-\alpha t/2}$ is the square of
+$e^{-\alpha t/4}$.  The second step then does to the half-tilted operator what the first step
+did to~$T_0$.
+
+\begin{proposition}{Midpoint factorization}{factorization}
+The full deformation factors through its midpoint:
+\begin{equation}
+  T_1 \cong D_{1/2}\,(D_{1/2}\,T_0\,D_{1/2})\,D_{1/2},
+  \label{eq:factorization}
+\end{equation}
+where $D_{1/2} = e^{-t/4}$.  More generally, $T_\alpha \cong
+D_{\alpha/2}\,T_{\alpha/2}\,D_{\alpha/2}$: each half of the
+deformation has identical structure.
+\end{proposition}
+
+\begin{proof}
+We have $D_\alpha = D_{\alpha/2}^2$, since $e^{-\alpha t/2} =
+(e^{-\alpha t/4})^2$.  Then $D_\alpha T_0 D_\alpha =
+D_{\alpha/2}(D_{\alpha/2}T_0 D_{\alpha/2})D_{\alpha/2}$,
+and $D_{\alpha/2}T_0 D_{\alpha/2} \cong T_{\alpha/2}$
+by \cref{def:family}.
+\end{proof}
+
+\begin{remark}[Geometric interpolation]
+\label{rem:geometric}
+Can you guess the eigenvalues at $\alpha = 1/2$ from those at the two ends?  Take $k = 3/2$ and
+$L = 4.605$.  For mode~2 the geometric mean of $\sigma_2(0)$ and $\sigma_2(1)$ is $0.309$, and
+$\sigma_2(1/2)$ is $0.311$.  For mode~0 the geometric mean is $5.72$, and $\sigma_0(1/2)$ is
+only $4.77$.
+
+The modes $n \leq 4$ were computed numerically at the same $k$ and~$L$.  For $n = 2, 3, 4$,
+$\log\sigma_n(\alpha)$ is approximately linear
+in~$\alpha$, with a deviation $< 0.6\%$ of $\log(\sigma_n(1)/\sigma_n(0))$.  This gives
+$\sigma_n(\alpha) \approx \sigma_n(0)^{1-\alpha}\cdot
+\sigma_n(1)^\alpha$ (geometric interpolation).  Mode~0 deviates
+by ${\sim}6\%$, the largest deviation.  We have no explanation for the
+difference between the modes.
+\end{remark}
+
+Now read the history backwards, so that the oldest and the newest session change places.  The
+kernel depends only on the distance between $t$ and~$s$, so it stays the same.  The tilt
+$e^{-\alpha t}$ becomes $e^{\alpha t}$, up to a constant factor.  So $\alpha$ and $-\alpha$ give the same
+eigenvalues up to this factor.  For $\alpha = 1$ and $L = 4.605$ it is $e^L \approx 100$.
+
+\begin{proposition}{Reflection symmetry}{reflection}
+The interval reflection $R : t \mapsto -(t + L)$ maps $[a,b]$ to
+itself and preserves the convolution kernel.  If $T_{-\alpha}$
+denotes the operator with weight $e^{+\alpha t}$ (extending the
+family to $\alpha \in \RR$), then
+\begin{equation}
+  \sigma_n(T_{\alpha}) = e^{\alpha L}\cdot\sigma_n(T_{-\alpha})
+  \label{eq:reflection}
+\end{equation}
+for all $n$, all $k > 0$.
+\end{proposition}
+
+\begin{proof}
+$R$ preserves $K(t{-}s) = (2\cosh((t{-}s)/2))^{-k}$, which is even in
+$t{-}s$.  Under $R$ the weight changes as $e^{-\alpha t} \mapsto e^{\alpha(t+L)} =
+e^{\alpha L}\cdot e^{\alpha t}$.  On $L^2([a,b],dt)$ the map $R$ is
+unitary.  So $R\,D_\alpha T_0 D_\alpha R = e^{\alpha L}\,
+D_{-\alpha}T_0D_{-\alpha}$, and the eigenvalues satisfy
+$\sigma_n(T_\alpha) = e^{\alpha L}\cdot\sigma_n(T_{-\alpha})$.
+\end{proof}
+
+
+\subsection{Spectral shape change}
+
+All eigenvalues grow with~$\alpha$, but not by the same factor.  The ratio
+$\sigma_0/\sigma_1$ says how far mode~0 stands out from the other modes.  Without a tilt it
+goes to~$1$ on long histories, because all $\sigma_n(0)$ have the same limit.  With a tilt it
+does not.
+
+\begin{proposition}{Ground-state gap amplification}{shape}
+Let $\rho_L(\alpha) = \sigma_0(\alpha)/\sigma_1(\alpha)$ be the gap
+ratio on an interval of length~$L$.
+\begin{enumerate}[label=(\roman*),nosep]
+\item $\rho_L(-\alpha) = \rho_L(\alpha)$.
+\item $\rho_L(0) \to 1$ as $L \to \infty$, while for every
+  $\alpha \neq 0$ the limit of $\rho_L(\alpha)$ exists and exceeds~$1$.
+\end{enumerate}
+So for every $\alpha \neq 0$ the measure amplifies the gap,
+$\rho_L(\alpha) > \rho_L(0)$, once $L$ is large enough.
+\end{proposition}
+
+\begin{proof}
+(i) is \cref{prop:reflection}.  The first half of (ii) is
+\cref{thm:main}(iv).  For the second half let $\alpha > 0$, which
+suffices by~(i).  By \cref{prop:reflection},
+$e^{-\alpha L}\sigma_n(\alpha)$ is the $n$-th eigenvalue of the operator
+on $L^2([-L,0],dt)$ with kernel
+$H(t,s) = e^{\alpha(t+s)/2}K(t-s)$.  On $L^2((-\infty,0],dt)$ this
+kernel is Hilbert--Schmidt, since
+$\iint e^{\alpha(t+s)}K(t-s)^2\,dt\,ds \leq K(0)^2/\alpha^2$.  Its
+truncations to $[-L,0]$ converge to it in Hilbert--Schmidt norm.  So
+$e^{-\alpha L}\sigma_n(\alpha)$ converges to the $n$-th eigenvalue $s_n$
+of a compact operator.  That operator is injective and positive, so
+$s_1 > 0$.  Its kernel is strictly positive, so $s_0$ is simple by
+Jentzsch's theorem.  Hence $\rho_L(\alpha) \to s_0/s_1 > 1$.
+\end{proof}
+
+\noindent
+\textbf{Observation.}  Numerically $\rho_L$ is strictly increasing on
+$[0,1]$ at every length tried, not only for large~$L$.  It was computed on a grid of
+$21$ values of $\alpha$, for all $12$ pairs with
+$k \in \{1.1, 1.5, 2.5, 4\}$ and $L \in \{1, 4.6, 10\}$.  We do not have
+a proof of this.  At $k = 3/2$, $L = 4.605$ the gap ratio of the theory
+is $6.92$ ($\alpha = 1$) and that of the implementation is $2.87$ ($\alpha = 0$).  The first is
+$2.4\times$ the second (Appendix~\ref{app:numerics}).
+
+\begin{remark}[Higher gap ratios]
+\label{rem:higher_gaps}
+The next ratio, $\sigma_1/\sigma_2$, is \emph{not} monotone in $\alpha$.  At $k = 3/2$,
+$L = 4.605$ it dips slightly near $\alpha = 0.3$ before rising.  It is $3.83$ at $\alpha = 0$,
+$3.80$ at $\alpha = 0.3$ and $4.50$ at $\alpha = 1$.  So there the change in spectral shape is
+concentrated at the first gap,
+the one that separates the leading mode from the rest.
+\end{remark}
+
+\begin{corollary}[Conservative fidelity ratio]
+\label{cor:shape}
+At matched $F_0 = 0.92$: the implementation ($\alpha = 0$) gives
+$F_0/F_1 = 1.15$; the theory ($\alpha = 1$) gives $F_0/F_1 = 1.47$.
+The implementation's fidelity tables are conservative not only in
+eigenvalue magnitudes but in \emph{fidelity ratios}: the Petersson
+measure amplifies the dominance of the leading mode by $1.28\times$ beyond what the
+implementation tables show.
+\end{corollary}
+
+\noindent ``Matched'' means that each operator gets its own~$\lambda$, chosen so that
+$F_0 = 0.92$.  This $\lambda$ is $\sigma_0(1-F_0)/F_0$.  Put it into $F_1$ to get
+$F_0/F_1 = F_0 + (1-F_0)\,\sigma_0/\sigma_1$.  At $k = 3/2$, $L = 4.605$ the gap ratios are
+$2.87$ and $6.92$, so the two fidelity ratios are $0.92 + 0.08\cdot 2.87$ and
+$0.92 + 0.08\cdot 6.92$.
+
+
+%% =======================================================================
+\section{Below the Continuous Threshold}
+\label{sec:complementary}
+%% =======================================================================
+
+We now return to the recency operator~$L_k$ and its lowest mode, which does not depend on
+recency.  It is easy to confuse with mode~0 of the kernel operator, so the end of the section
+compares the two.  Write an eigenvalue of
+$L_k$ as $\lambda = V_0 + \xi^2$ with $V_0 = (k{-}1)^2/4$, so that $\xi$ is a frequency.  (This
+$\lambda$ is not the regularization.)  On the whole line $\xi$ can be any real number, and $V_0$
+is the lowest value of~$\lambda$.  We call it the \emph{continuous threshold}.  At $k = 3/2$ it is
+$0.0625$.  On the bounded history with $L = 4.605$ the first two eigenvalues are
+$\lambda_0 = 0$ and $\lambda_1 = 0.528$.  So one mode lies below the threshold.
+
+This mode is the ground state $v_0$ of $L_k$.  It is constant in~$y$, and we call it the
+recency-invariant mode.  It has $\lambda_0 = 0 < V_0 = (k{-}1)^2/4$, so
+$\xi_0 = i(k{-}1)/2$ is imaginary.  On the whole line
+$T_{\mathrm{PT}} = h(L_k)$ with $h(V_0+\xi^2) = \hat\sigma(\xi)$.  The symbol continues to
+imaginary frequencies, and at $\xi_0$ it is
+$h(0) = \Gamma(\tfrac12)\,\Gamma(k-\tfrac12)/\Gamma(k)$, which is $2$ at
+$k = 3/2$.  The higher modes of $L_k$ have $\xi_n$ real and lie above
+the threshold.
+
+In representation theory the two cases have names.  The Casimir operator of
+$\mathrm{SL}(2,\RR)$ plays the part of the Laplacian, and its eigenvalue $s(1-s)$ sorts
+the representations.  A weight-$k$ vector with
+$\lambda = V_0 + \xi^2$ has Casimir eigenvalue
+$s(1-s) = \tfrac14 + \xi^2$ with $s = \tfrac12 + i\xi$.  In Bargmann's
+classification~\cite{bargmann1947} real $\xi$ is the \textbf{principal
+series}, and there $s(1-s) \geq 1/4$.  At $\xi_0$ the Casimir eigenvalue is
+$\tfrac{k}{2}(1-\tfrac{k}{2})$, which is $3/16 < 1/4$ at $k = 3/2$
+(Iwaniec~\cite{iwaniec1997}, Ch.~11).  This is
+the reducibility point, where the representation stops being irreducible, and $v_0$ is the
+\textbf{lowest-weight vector}
+of weight~$k$.  The reason is that a constant is holomorphic in~$\tau$, and the lowering
+operator differentiates with respect to~$\bar\tau$, so it annihilates the constant.
+
+The threshold $V_0 = (k{-}1)^2/4$ is the value $1/4$ of Selberg's
+eigenvalue problem~\cite{selberg1965}, shifted by the weight.  The two
+agree at $k = 2$, and in general
+$V_0 = \tfrac14 - \tfrac{k}{2}(1-\tfrac{k}{2})$.  Selberg's conjecture is a different
+statement and is not used here.  It says that a congruence surface has no weight-$0$
+cuspidal eigenvalue below $1/4$ (best bound $\lambda_1 \geq 975/4096$,
+Kim--Sarnak~\cite{kim_sarnak2003}).
+
+\paragraph{Identity.}
+The \emph{identity component} of a history is its projection onto
+$\psi_0$, the top eigenmode of $T_{\mathrm{PT}}$ on the interval.  This mode
+is simple and can be chosen positive.  \Cref{thm:main} says that it is preserved with
+the highest fidelity, $F_0 > F_n$ for $n \geq 1$, and that this holds
+under every measure in the family.  Identity crystallization, that is, how far the estimate
+of the identity settles as sessions accumulate, is the subject of~\cite{fitch2026abs}.
+
+The recency-invariant mode
+$v_0$ is a different vector.  At $k = 3/2$, $L = 4.605$ its overlap with
+$\psi_0$ is $0.935$, and the theorem does not say that it is the
+best-preserved component.  Compare it with $v_1$, the first excited mode of $L_k$, at
+$k = 3/2$ and regularization $\lambda = 0.1$.  For a unit vector $v$ that need not
+be an eigenvector of the kernel operator~$T$, the filter fidelity is the number
+$\ip{v}{T(T+\lambda)^{-1}v}$.  Under $T_{\mathrm{PT}}$ the filter fidelity of
+$v_0$ is above that of $v_1$ for $L < 8.5$ and below it
+for $L > 8.6$.  Under $T_K$ it is already below at $L = 4.605$ ($0.916$
+against $0.924$).
+
+
+%% =======================================================================
+\section{Three Results for the Other Papers}
+\label{sec:load_bearing}
+%% =======================================================================
+
+This section has a result on positional encoding, a hypothesis on attention sinks and a
+bound for the truncation error.  All three are for other papers of the series.  In the
+headings, Paper~1b is~\cite{fitch2026classical} and Paper~2p is~\cite{fitch2026skv_proofs}.
+
+\subsection{RoPE is an inner function (Paper 1b, \S7)}
+
+Rotary positional encoding (RoPE) turns pairs of coordinates of the query and key vectors by
+angles proportional to the position~$x$.  The $\ell$-th pair turns by $\omega_\ell x$, with
+$\omega_\ell = \mathrm{base}^{-2\ell/d}$.  This is multiplication by the phase
+$e^{i\omega_\ell x}$, which changes the direction and never the length.
+
+So each RoPE frequency $\theta_\ell(z) = e^{i\omega_\ell z}$ satisfies
+$\abs{\theta_\ell(x)} = 1$ on $\RR$, and at height $\Im z > 0$ its size is
+$e^{-\omega_\ell \Im z} < 1$.  A bounded analytic function whose boundary values have
+size~$1$ almost everywhere on the real line is called an \emph{inner function} on $\HH$, so
+$\theta_\ell$ is one
+(Hoffman~\cite{hoffman1962}, Ch.~5).
+
+The Hardy space $H^2$ consists of the analytic functions on $\HH$ that are square-integrable
+on all horizontal lines, with a common bound.  Each nonzero one is a product of an inner factor
+and an outer factor, and its size on~$\RR$ determines the outer factor up to a constant phase.
+A closed subspace of $H^2$ is called shift-invariant if multiplication by $e^{iaz}$ maps
+it into itself for every $a \geq 0$.  The Beurling--Lax theorem~\cite{beurling1949} says that every
+nonzero one has the form $\theta \cdot H^2$ with an inner function~$\theta$.
+
+Now let $\theta$ be the product of the $\theta_\ell$, so $\theta(z) = e^{i\Omega z}$ with
+$\Omega = \sum_\ell\omega_\ell$.  It is again an inner function.  Take a signal $\theta F$ in
+the subspace $\theta \cdot H^2$, with $F$ an outer function.  The factorization into an inner
+and an outer factor is unique up to constants of size~$1$.  So the inner factor of the signal
+is~$\theta$, a pure phase on the real line, and its outer factor is~$F$, which the size of the
+signal on~$\RR$ determines up to a constant phase.  We read the first as position and the
+second as content.
+
+\begin{remark}[A reading of the coordinate $x$]
+\label{rem:inner_outer}
+A point of the upper half-plane is $\tau = x + iy$.  The series works with functions of the
+recency~$y$ alone, which left open what the coordinate $x$ stands for.  The factorization
+suggests a reading.  On the real line the inner factor is $e^{i\Omega x}$, a phase that turns
+with~$x$, so we read $x = \Re(\tau)$ as the position variable of the positional encoding.  We read
+the outer factor $F$ as the content representation, and the shadow as the data that give
+the boundary values of $\abs{F}$.  These determine $F$ up to a constant
+phase and the signal up to an inner
+factor.  For a signal $\theta F$ this inner factor is RoPE.
+
+Three things are not shown here.  That $x$ is position and $F$ is content is a reading and
+not a theorem.  That a signal of a model has the form $\theta F$ with $F$ outer is an
+assumption, which we have neither derived nor measured.  And the first paper asks whether the
+geometric frequencies of RoPE lead to modular structure (\cite{fitch2026shadow}, Further Open
+Problems).  The factorization does not answer this, and the question stays open.
+\end{remark}
+
+\noindent
+One part of that question can be settled: the inner factor is not itself a modular form.  A modular
+form of weight~$k$ for a group~$\Gamma$ satisfies $f(\gamma z) = \chi\,(cz+d)^k f(z)$ for every matrix
+$\gamma = \bigl(\begin{smallmatrix} a & b\\ c & d\end{smallmatrix}\bigr)$ of~$\Gamma$, where
+$\gamma z = (az+b)/(cz+d)$ and $\chi$ is a constant that may depend on~$\gamma$.  Here $\Gamma$ is
+$\mathrm{SL}(2,\ZZ)$ or a subgroup of finite index, and $d$ is an entry of the matrix and not
+the dimension in~$\omega_\ell$.  The factor $\theta$ has a
+law of this kind only for translations.  To see this, let $\gamma \in \mathrm{SL}(2,\RR)$, let
+$k$ be real and $\chi$ complex, take any branch of the power, and suppose that
+$\theta(\gamma z) = \chi\,(cz+d)^k\,\theta(z)$ for all $z \in \HH$.
+
+If $c \neq 0$, put $z = iy$ and let $y \to \infty$.  The point $\gamma(iy)$ has the height
+$y/(c^2y^2+d^2)$, which tends to~$0$, so the left side has the size
+$e^{-\Omega y/(c^2y^2+d^2)} \to 1$.  The right side has the size
+$\abs{\chi}\,(c^2y^2+d^2)^{k/2}\,e^{-\Omega y} \to 0$.  This is a contradiction, so $c = 0$.
+Then $d = 1/a$ and $\gamma z = a^2z + ab$, and $(cz+d)^k$ is a constant.  So
+$e^{i\Omega(a^2-1)z}$ is constant in~$z$, which forces $a^2 = 1$.  So $\gamma$ is the translation
+$z \mapsto z + ab$, and for it the law holds exactly when $\chi\,d^k = e^{i\Omega ab}$.
+
+The family of the $\theta_\ell$ has one more symmetry.  The dilation $z \mapsto \omega_1z$
+shifts the index by one: $\theta_\ell(\omega_1z) = \theta_{\ell+1}(z)$, because
+$\omega_\ell\,\omega_1 = \omega_{\ell+1}$.  Translations and dilations fix the
+point~$\infty$.  A subgroup of finite index in $\mathrm{SL}(2,\ZZ)$ contains a positive power of
+$\bigl(\begin{smallmatrix} 1 & 0\\ 1 & 1\end{smallmatrix}\bigr)$, which has $c \neq 0$ and
+moves~$\infty$.  So $\theta$ is not a modular form of any weight
+for such a group, and the symmetries that we found stay in the subgroup that fixes~$\infty$.  Whether
+modular structure enters in another way is the open part of the question.
+
+\subsection{Evans' maximum principle and the attention sink}
+
+An attention sink is a token at the beginning of the context that draws a large share of
+the attention.  The maximum principle suggests a reason.  A harmonic function has its
+largest values on the boundary of its domain.  The interval of a context has two boundary
+points, the beginning and the current token.  In the hypothesis $\hat{F}$ is the residual
+stream, read as in \S\ref{sec:mlp}, and $\Delta_k$ is the weight-$k$ Laplacian, so
+$\Delta_k\hat{F} = 0$ means that $\hat{F}$ is harmonic.
+
+\begin{hypothesis}[Attention sink as maximum principle]
+\label{hyp:sink}
+If $\Delta_k \hat{F} \approx 0$ at layer convergence, then by
+the maximum principle (Evans~\cite{evans2010}, \S6.4), applied to each
+real component on the recency interval, the largest values
+occur on the boundary, whose two ends are position~0 and the current
+token.
+\textbf{Prediction:} the activation magnitude has no interior maximum;
+it is largest at position~0 or at the current token.  When it is largest
+at position~0, this is the attention sink phenomenon, and shadow tokens
+placed there carry the largest magnitude.
+\end{hypothesis}
+
+\noindent
+The maximum principle alone does not choose the end.  On the
+recency axis we can solve the equation, because $\Delta_k$ acts as $L_k$ on functions of $y$
+alone.  Here the axis is that of the tokens of one context, so position~0 is the oldest
+token, $y = \epsilon$, and the current token has $y = 1$.  The equation $L_ku = 0$ means $(y^ku')' = 0$, so $u(y) = A + By^{1-k}$.  The varying part $By^{1-k}$
+is largest at the oldest end, $y = \epsilon$.
+
+For example, take $k = 3/2$ and $\epsilon = 1/100$.  Then $y^{1-k}$ falls from $10$ at
+position~0 to $1$ at the current token.  With $A = B = 1$, $\abs{u}$ falls from $11$ to~$2$.
+With $A = -10$ and $B = 1$ it rises from $0$ to~$9$.
+
+In general $\abs{u}$ is largest at
+position~0 when $B \neq 0$ and $AB \geq 0$, and it can be largest at the
+current token only when $A$ and $B$ have opposite signs.  Opposite signs alone do not
+decide it: with $A = -1$ and $B = 1$, $\abs{u}$ falls from $9$ to~$0$.  The sink at
+position~0 is the case $\abs{A + B\epsilon^{1-k}} > \abs{A + B}$, in which the constant part does not
+cancel too much of the varying part, and a measurement of $A$ and $B$ tests it.
+
+\noindent\textbf{Test:} Extract the norms $\norm{x_j^{(\ell)}}$ by position~$j$
+from any open-weight model.  No training is required.
+
+\noindent\textbf{Result for GPT-2 small.}  We took 98 texts of 512 tokens
+(\cite{fitch2026mlp}, \S5).  In 12 of the 13 layers, counting the input of the first one, the norm is largest at position~0 in every
+text.  In the last layer it is largest at an interior position in every text, and there the
+prediction fails.  With random weights position~0 is also largest, in 12 of the 13 layers and in at least $90\%$ of
+the texts, because the first token can attend only to itself.  So the large norm at
+position~0 is real, but it is no evidence for the maximum principle.
+
+\noindent\textbf{Result for two other models.}  BLOOM-560m behaves like GPT-2: the norm is largest at position~0 in 21 of 25 layers.
+Pythia-160m does not.  Before training the norm is largest at position~0 in 12 of its 13 layers, for nearly all texts.  From step 512 on
+there is no layer in which this holds for more than half of the texts.  At the end of the training the norm is largest at
+the last token in no text.  So the prediction fails for
+Pythia-160m.
+
+\subsection{The shadow pipeline is a Galerkin method (extends Paper 2p)}
+
+A Galerkin method solves an equation inside a space with finitely many dimensions.  In the
+proposition the space is spanned by the first $r$ modes of the kernel operator~$T_K$, and
+the equation for the reconstruction $u$ of a signal $\hat{g}$ is
+$(T_K+\lambda)\,u = T_K\hat{g}$.  This is its first statement, where
+$\ip{\cdot}{\cdot}_\mu$ is the inner product of $L^2(y^{k-2}dy)$.
+
+The second statement says how much is lost when only $r$ modes of $L_k$ are kept.  The loss
+depends on how smooth the signal is, and we measure smoothness by the number~$m$ of
+times that $L_k$ can be applied to it.  In the bound~\eqref{eq:sobolev} the only factor that
+depends on $r$ is $\lambda_r^{-2m}$, where $\lambda_r$ is an eigenvalue of~$L_k$.  At $k = 3/2$, $L = 4.605$ and $r = 3$ it is
+$0.055$ for $m = 1$ and $0.0031$ for $m = 2$.
+
+The last statement is about the reproducing kernel Hilbert space (RKHS) of the kernel.  Its
+functions have very small coefficients on the high modes, so little is lost.
+
+The implementation uses $T_{\mathrm{PT}}$ in place of~$T_K$.  The first and the last statement
+hold for it too, with its own modes, inner product and space
+(\cite{fitch2026skv_proofs}, \S5).
+
+\begin{proposition}{General regularity}{galerkin}
+Let $\{\psi_n\}$ be the eigenbasis of $T_K$ and $\{v_n\}$ that of
+$L_k$.  The truncated Wiener filter is the Galerkin solution for the
+Tikhonov variational form $a(u,v) = \ip{T_K u}{v}_\mu +
+\lambda\ip{u}{v}_\mu$ with right-hand side $\ip{T_K\hat{g}}{v}_\mu$
+over $\mathrm{span}\{\psi_0,\ldots,
+\psi_{r-1}\}$: it multiplies mode $n$ by $\sigma_n/(\sigma_n+\lambda)$.
+For the truncation $\hat{g}^{(r)}$ of $\hat{g}$ to
+$\mathrm{span}\{v_0,\ldots,v_{r-1}\}$ with $r \geq 1$, if
+$\hat{g} \in \mathrm{dom}(L_k^m)$ (which includes the Neumann
+conditions):
+\begin{equation}
+  \norm{\hat{g} - \hat{g}^{(r)}}^2
+  \leq \lambda_r^{-2m}\,\norm{L_k^m\hat{g}}^2
+  = O(r^{-4m}).
+  \label{eq:sobolev}
+\end{equation}
+For $m = 2$ this is $O(r^{-8})$.  For $\hat{g}$ in the RKHS,
+truncation in the basis $\{\psi_n\}$ leaves a tail of at most
+$\sigma_r\norm{\hat{g}}^2_{\mathcal{H}_K}$, which is exponentially small.
+(\cite{fitch2026skv_proofs}, Theorem~5.1; Aubin~\cite{aubin1972}, Ch.~8.)
+\end{proposition}
+
+
+%% =======================================================================
+\section{The MLP--Attention Identification}
+\label{sec:mlp}
+%% =======================================================================
+
+The transformer has exactly two operations.  The MLP works on each position by itself, and
+attention combines the positions in a kernel-weighted sum.  The harmonic Maass form also
+has exactly two parts.  It is a function $\hat{F} = f + g^*$ on the upper half-plane that
+transforms like a modular form and satisfies $\Delta_k\hat{F} = 0$.  The part $f$ is
+holomorphic, and $g^*$ is the Eichler integral of a second function, the shadow~$g$.  The
+identification matches the two structures:
+
+\begin{summarybox}[The Structural Identification]
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Transformer} & \textbf{Harmonic Maass form} &
+  \textbf{Character} \\
+\midrule
+MLP (pointwise nonlinearity)
+  & Holomorphic part $f$
+  & Local: per position \\
+Attention (kernel-weighted sum)
+  & Eichler integral $g^*$
+  & Cross-position: integral \\
+Residual stream $x^{(\ell)}$
+  & Completion $\hat{F} = f + g^*$
+  & Combined output \\
+Layer iteration $\ell \to \ell{+}1$
+  & Convergence toward $\Delta_k\hat{F} = 0$
+  & Equilibrium \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{summarybox}
+
+\noindent The $\xi$-operator $\xi_k = 2iy^k\overline{\partial/
+\partial\bar\tau}$ separates the two contributions.  The derivative of a holomorphic function with respect
+to~$\bar\tau$ is zero, so $\xi_k$ removes~$f$, and
+$\xi_k(\hat{F}) = -g$~\cite{fitch2026classical}.  In transformer
+terms, applying $\xi_k$ to the residual stream extracts the shadow, the
+cross-position component that attention provides.  What
+remains is the holomorphic part, the content that the MLP produces.
+
+\begin{remark}[What the identification proves vs.\ predicts]
+\label{rem:status}
+\textbf{Proved:} Self-attention and Eichler integration have the
+same form, a kernel-weighted sum of value vectors over a position
+domain~\cite{fitch2026shadow}.  The total positivity of the kernel forces the spectral
+hierarchy.  The $\xi$-operator separates the two contributions cleanly.
+
+\textbf{Predicted, not shown:} The residual stream of a real
+transformer satisfies $\Delta_k\hat{F} \approx 0$ at $k = 3/2$.  The Laplacian norm
+$\norm{\Delta_k x^{(\ell)}}$ decreases with layer~$\ell$, which would be
+convergence toward harmonicity.
+
+\textbf{The one experiment:} Extract the activations of the intermediate layers
+from an open-weight model, and compute $\norm{\Delta_k x^{(\ell)}}$ by
+layer.  APIs do not expose hidden states, so this needs an open-weight model.  We ran it on
+GPT-2 small (\cite{fitch2026mlp}, \S5).  \textbf{The prediction fails there.}  The norm grows
+at every one of the 12 steps, in each of 98 texts.  Divided by the norm of $x^{(\ell)}$ it is
+lowest in the last layers, but the same is true with random weights and for shuffled text.  In Pythia-160m and BLOOM-560m,
+where we measured the divided norm, it is the same.  So the
+identification has no empirical support at present.  The note~\cite{fitch2026mlp} says
+what a run on another model should measure.
+\end{remark}
+
+
+%% =======================================================================
+\section{The Mock Modular Correspondence}
+\label{sec:correspondence}
+%% =======================================================================
+
+A mock modular form $f$ is holomorphic, but it transforms like a modular form only up to a
+defect.  Adding the integral $g^*$ of its shadow removes the defect.  The table reads the
+measure deformation in the same way.  The operator $T_0$ of the implementation takes the place
+of~$f$, and the tilt takes the place of~$g^*$.  The operator $T_1$ of the theory takes the
+place of the completed form:
+
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Mock modular forms} & \textbf{Bounded-interval operators} \\
+\midrule
+$f$ (holomorphic, defective)
+  & $T_0 = T_{\mathrm{PT}}$ on $L^2(dt)$ \\
+Shadow integral $g^*$
+  & Measure tilt $e^{-\alpha t} = y^{-\alpha}$ \\
+$\hat{F} = f + g^*$ (harmonic Maass)
+  & $T_1$ on $L^2(e^{-t}dt)$ \\
+$\Delta_k \hat{F} = 0$ selects $\alpha = 1$
+  & Petersson measure selects $\alpha = 1$ \\
+Hierarchy invariant of $\alpha$
+  & Hierarchy invariant of $\alpha$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Here the shadow is $e^{-t}$, the weight that completes
+the implementation's flat measure $dt$ to the theory's curved one, $e^{-t}\,dt$
+(Zwegers~\cite{zwegers2002};
+Bringmann--Folsom--Ono--Rolen~\cite{bfor2017}, Ch.~5).
+
+
+%% =======================================================================
+\section{Bargmann Classification of Attention Heads}
+\label{sec:bargmann}
+%% =======================================================================
+
+Attention heads look back in different ways.  A sink head puts its weight on the beginning.
+In a sliding window the weight depends on the distance.  A copy head goes to one specific
+position.  Bargmann sorts the representations of $\mathrm{SL}(2,\RR)$ into series.  The hypothesis
+matches three of these series with the three kinds of head.
+
+\begin{hypothesis}[Representation-theoretic head classification]
+\label{hyp:heads}
+Each attention head's effective kernel determines a Bargmann
+representation type~\cite{bargmann1947}:
+
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Representation} & \textbf{Character} &
+  \textbf{Attention pattern} & \textbf{Examples} \\
+\midrule
+Complementary & monotone decay & heavy hitters, sinks
+  & sink heads \\
+Principal & oscillatory & distance-dependent
+  & sliding window \\
+Discrete & localized & specific-position
+  & copy/induction heads \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The type is read off from the head's measured kernel.  A
+fitted weight~$k$ does not determine it: for every $k > 1$ the Eichler
+kernel itself comes from a single representation, the weight-$k$
+discrete series.
+\end{hypothesis}
+
+
+%% =======================================================================
+\section{The 60-Year Lineage}
+\label{sec:lineage}
+%% =======================================================================
+
+The spectral hierarchy puts coarse features first and fine features
+later.  You can recognize this order in results from every generation of
+neural network research.  For example, a forget gate~\cite{gers2000} near $0$ in an LSTM
+corresponds to a large~$\lambda$, where few modes survive, or none.  \Cref{tab:lineage} in
+Appendix~\ref{app:lineage} gives the translations, from
+Rosenblatt (1962) to integration windows in language models (2023).
+They are readings, not theorems.
+
+The harmonic Maass form picture gives them a common
+language.  An independent measurement fits this reading in part.  Skrill and
+Norman-Haignere~\cite{skrill2023} measured integration windows, which say how far a
+model integrates across its input.  The windows follow a
+convex combination of exponential and power-law decay.  In early layers they are closer to
+an exponential.  In later layers they move toward a power law and are tied more to
+structure, for example to the end of a sentence.  The exponential part agrees with the
+Eichler kernel: recency is an exponential of the age, so the kernel
+$(2\cosh(u/2))^{-k}$ decays exponentially with the distance between two tokens.  A single
+kernel of this kind does not give the power law of the later layers.  A sum over many rates does.  If the heads of a model have the weights
+$t\,e^{-t\delta}$ and are spread evenly over the scales, that is by $dt/t$, they add up to $\int_0^\infty e^{-t\delta}\,dt = 1/\delta$.  This is the kernel of weight~$1$ with
+the ages in the places of $y$ and~$y'$, and in five small models the attention summed over all heads is close to it (\cite{fitch2026shadow}, \S8.1).
+
+\begin{remark}[The order barrier as spectral gap]
+Minsky and Papert proved that a single pointwise layer
+(holomorphic~$f$) cannot resolve predicates of ``order'' $> 1$.  These are the predicates
+that no weighted vote of single inputs can decide, for example whether exactly one of two
+inputs is on.
+In spectral terms, for the modes of~$L_k$, the MLP resolves mode~0
+(position-independent) but not the modes $n \geq 1$, which require
+cross-position correlations at scale ${\sim}L/n$.  Attention, the Eichler integral $g^*$, is
+the non-holomorphic completion that breaks the barrier: $f$ alone is insufficient, and
+$f + g^*$ is sufficient.
+\end{remark}
+
+
+%% =======================================================================
+\section{Where These Results Appear in the Other Papers}
+\label{sec:changes}
+%% =======================================================================
+
+This list says which of the results here the other papers of the series contain, and which
+are only here.
+
+\textbf{Paper 1}~\cite{fitch2026shadow} has the continuous threshold $(k{-}1)^2/4$ (\S5) and
+bounds the error at the start of the prompt by a trace estimate (Proposition~6.7).  The
+maximum principle, the $c$-function and RoPE as an inner function are not in it.
+
+\textbf{Paper 1b}~\cite{fitch2026classical} has the harmonic completion of the
+reconstruction, with a prescribed shadow (Theorem~3.5), the $c$-function (Remark~5.20), a
+short form of the bridge (\S6), and the inner--outer factorization (\S7).
+
+\textbf{Paper 2}, \emph{Shadow KV}~\cite{fitch2026skv}, reads the forget gate, attention and
+the Neural Turing Machine in terms of~$\lambda$ (Remark~6.1).  Its fidelity tables belong to
+$\alpha = 0$ and are lower bounds for $\alpha = 1$ (Remark~6.2).
+
+\textbf{Paper 2p}, \emph{Shadow Tokens: Mathematical Proofs}~\cite{fitch2026skv_proofs}, has
+the truncation error for every order of smoothness~$m$ (Theorem~5.1) and the analyticity in a
+strip (Theorem~7.6).  The comparison with Aubin's method is only here.
+
+\textbf{Paper 3}, \emph{Scoped Spectral Memory}~\cite{fitch2026scoped}, uses the operator at
+$\alpha = 0$ at every scope.  The deformation applies to each scope separately.
+
+\textbf{Paper 4}~\cite{fitch2026abs} has the threshold, Bargmann's classification and the
+analogy with the band gap of a solid (Remark~2.10).
+
+
+%% =======================================================================
+\section{Wrong Turns}
+\label{sec:wrong}
+%% =======================================================================
+
+Four mistakes were made on the way.  If you compute the bridge yourself, you can avoid them.
+
+\textbf{$D^2$-Rayleigh quotient:} The bridge $D\,T_{\mathrm{PT}}\,D$ suggests that the tilt
+multiplies $\sigma_n$ by the mean of $D^2 = e^{-t}$ in mode~$n$ of~$T_{\mathrm{PT}}$.  This
+predicts the eigenvalue ratios
+$18.6, 27.7, 27.8$ for the first three modes, and the actual ones are $26.6, 11.0, 9.4$.  The
+discrepancy is up to 196\%.  The diagonal approximation fails because the congruence $DTD$
+reshuffles the eigenbasis.
+
+\textbf{Generalized eigenvalue numerics:} One can also write the problem as a generalized
+eigenvalue problem (GEP) with the weight in the mass matrix.  This matrix has condition
+number ${\sim}e^L$, and a non-symmetric GEP solver returned values off
+by $100\times$.  The fix is to discretize the self-adjoint form, not the
+algebraic rearrangement.
+
+\textbf{Sign error:} With $L^2(e^{+t}dt)$ instead of $L^2(e^{-t}dt)$ you
+get Lebesgue measure in $y$-space, since $e^t\,dt = dy$, and this matches neither operator.  The
+Liouville conjugation produces $e^{-(t+s)/2}$, so the geometry fixes the direction of the
+tilt.
+
+\textbf{Aubin--Nitsche:} For finite element methods the Aubin--Nitsche duality argument
+gains one order of convergence in~$L^2$.  The first claim was that it does so here, ``a free
+extra order of convergence.''  The computation does not support this: spectral truncation
+already gives optimal $L^2$ rates.  What generalizes is the
+smoothness assumption ($m \geq 1$), not the Aubin--Nitsche duality
+argument.
+
+
+%% =======================================================================
+\section{Discussion}
+\label{sec:discussion}
+%% =======================================================================
+
+The Mehler--Fock transform has been known since 1881.  The bounded-interval operator problem
+arises because this transform is truncated to a finite interval.  The resolution is a measure
+deformation that preserves the hierarchy.  The shadow is $e^{-t}$, the weight that
+completes the implementation's flat measure to the theory's curved one.
+
+The ordering comes from the kernel itself, which is strictly totally
+positive at every weight and under every measure in the family.  Each RoPE frequency is an
+inner function, and we read the outer factor as content.  The gap $(k{-}1)^2/4$ is
+the continuous threshold of~$L_k$.  The shadow pipeline is a Galerkin method.
+Many neural network results since 1962 can be read as instances of the
+same low-pass hierarchy.
+
+There is also a connection to resurgence
+(McSpirit--Rolen~\cite{mcspirit_rolen2025}).  There the shadow determines the
+completion through Borel resummation, a method that assigns a value to a divergent series.
+This connects the iterative convergence of the transformer to the analytic
+continuation of divergent asymptotic series.
+
+Does the residual stream of a real transformer satisfy $\Delta_k \hat{F} \approx 0$ at
+$k = 3/2$?  GPT-2 small, Pythia-160m and BLOOM-560m do not
+do it (Remark~\ref{rem:status}).  The tests of Appendix~\ref{app:litmus} passed on synthetic data, but three of their
+four values cannot be recomputed, and synthetic data say nothing about a trained model.  It remains open whether a larger model does.  Such a run has to compare the trained model with the same model before training
+and with shuffled text, because in all three models both controls showed the same trend as the
+trained model on text.
+
+
+%% =======================================================================
+\appendix
+
+\section{Numerical Verification}
+\label{app:numerics}
+
+All values are for $k = 3/2$ and $L = 4.605$, computed with $N = 600$--$800$ points.  A row of
+the table is one value of~$\alpha$.  The first row is the implementation, and the last row is
+the theory.  The programs of this computation are in the folder \texttt{code/original}, stored
+with this paper together with their outputs.  The script \texttt{code/bridge\_tables.py}
+computes the table again by Gauss quadrature, and with it the other numbers that the paper
+gives for the operators.  The two computations agree in all printed digits.
+
+\smallskip
+\begin{center}\small
+\begin{tabular}{@{}crrrrrcc@{}}
+\toprule
+$\alpha$ & $\sigma_0$ & $\sigma_1$ & $\sigma_2$ & $\sigma_3$ &
+  $\sigma_4$ & $\sigma_0/\sigma_1$ \\
+\midrule
+0.0 & 1.110 & 0.387 & 0.101 & 0.023 & 0.005 & 2.87 \\
+0.2 & 1.859 & 0.607 & 0.159 & 0.037 & 0.008 & 3.06 \\
+0.5 & 4.768 & 1.190 & 0.311 & 0.073 & 0.016 & 4.01 \\
+0.8 & 13.88 & 2.485 & 0.603 & 0.143 & 0.032 & 5.58 \\
+1.0 & 29.50 & 4.263 & 0.947 & 0.224 & 0.050 & 6.92 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The ordering was verified at 21 values of $\alpha$.  The bridge
+identity holds with an error
+$\norm{T_3 - DT_{\mathrm{PT}}D}/\norm{T_3} < 10^{-15}$, where $T_3$ is Op.~3.  The overlaps of the first
+five eigenfunctions of Op.~2 with the cosines $\cos(n\pi(t{-}a)/L)$ are
+$0.991, 0.998, 0.990, 0.985, 0.960$.
+
+The BBGM convergence~\cite{bbgm2015} compares the eigenvalues with values of the symbol.  The
+ratio $C_n = \sigma_n(0)/\hat\sigma(n\pi/L)$ tends to $1$ as $L \to \infty$.  At $L = 30$ it
+is $0.977, 0.939, 0.913, 0.898, 0.892$ for the first five modes.
+
+\section{Elman PCA Prediction}
+\label{app:elman}
+
+Elman~\cite{elman1991} applied a principal component analysis (PCA) to the hidden states of
+a recurrent network.  Suppose the spectral symbol governs the autocorrelation of such
+states.  Then it predicts the ratios of the eigenvalues $\lambda_n$ of the PCA.  At $k = 3/2$, $L = 4.605$ the ratios relative to mode~1 should
+be $\hat\sigma(n\pi/L)/\hat\sigma(\pi/L)$:
+$\lambda_2/\lambda_1 \approx 0.17$,
+$\lambda_3/\lambda_1 \approx 0.025$,
+$\lambda_4/\lambda_1 \approx 0.003$.
+The bounded-interval eigenvalues of $T_{\mathrm{PT}}$ give $0.26$,
+$0.061$, $0.013$.
+Either way this is a steep exponential decay.  Polynomial decay falsifies the
+prediction.
+
+\textbf{The test.}  We trained twelve small recurrent networks and measured the ratios.
+All have 128 hidden units and predict the next symbol, on sequences of 100 symbols, since $L = \log 100$.  Six are
+simple networks like Elman's, and six are LSTMs.  Six learned the sentences of Elman's
+grammar of 1991, with 24 words and relative clauses, and six learned English text letter by
+letter.  Each combination was trained from three random starts, and the criteria were fixed
+before the first run.  The eigenvalues are those of
+the covariance of all hidden states on 512 new sequences, so $\lambda_1$ is the largest.
+The numbers are means over the three starts.
+
+\smallskip
+\begin{center}\small
+\begin{tabular}{@{}llccccccc@{}}
+\toprule
+& & \multicolumn{3}{c}{trained} & \multicolumn{3}{c}{before training} \\
+\cmidrule(lr){3-5}\cmidrule(l){6-8}
+Network & Task & $\lambda_2/\lambda_1$ & $\lambda_3/\lambda_1$ & $\lambda_4/\lambda_1$
+  & $\lambda_2/\lambda_1$ & $\lambda_3/\lambda_1$ & $\lambda_4/\lambda_1$ \\
+\midrule
+simple & grammar & 0.70 & 0.35 & 0.26 & 0.91 & 0.79 & 0.66 \\
+simple & letters & 0.70 & 0.43 & 0.24 & 0.91 & 0.82 & 0.75 \\
+LSTM & grammar & 0.48 & 0.37 & 0.27 & 0.76 & 0.54 & 0.47 \\
+LSTM & letters & 0.63 & 0.49 & 0.29 & 0.75 & 0.66 & 0.54 \\
+\midrule
+\multicolumn{2}{@{}l}{symbol} & 0.17 & 0.025 & 0.003 \\
+\multicolumn{2}{@{}l}{bounded interval} & 0.26 & 0.061 & 0.013 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{The prediction fails in all twelve.}  Training makes the decay steeper, but the
+fourth eigenvalue is still a quarter of the first, and the prediction is at most a
+seventy-fifth.  Over the first 20 eigenvalues a power law fits better than an exponential in 10
+of the 12 networks, and in the other two both fit about equally well.
+
+The assumption fails too.  Measured directly in time, with the
+measure $dt/t$ of the recency axis, the eigenvalues of the autocorrelation are fitted
+better by a power law than by an exponential in all twelve networks.  The reason is what the states remember.  An autocorrelation governed by the symbol
+depends on the ratio of two times: at the ratio $2$ it would be $0.92$ of its largest
+value, for early and for late times.  In the trained networks the correlation between the
+states at the steps $s$ and $2s$ is below $0.09$ in absolute value for $s = 8$, $16$, $32$ and~$50$.
+There is some correlation, up to $0.18$, but between states a few steps apart.  So it depends
+on the distance in steps, and it is gone after about 20 steps.  These networks are small,
+and longer tasks could look different.  The design, the scripts and all numbers are in the folder
+\texttt{experiments/rnn-pca} of the repository that holds this paper.
+
+\section{The 60-Year Lineage}
+\label{app:lineage}
+
+\Cref{tab:lineage} maps each result discussed in \S\ref{sec:lineage}
+to its spectral analog.
+
+\begin{table}[htbp]
+\centering
+\caption{Six decades of neural network results, read as instances of the spectral
+  hierarchy, that is, of low-pass structure.}
+\label{tab:lineage}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Year} & \textbf{Discovery} & \textbf{Spectral analog}
+  & \textbf{Ref.} \\
+\midrule
+1962 & Rosenblatt: hierarchical & $\sigma_0 > \sigma_1 > \cdots$
+  & \cite{rosenblatt1962} \\
+     & representations & (eigenvalue ordering) & \\[3pt]
+1969 & Minsky--Papert: order & Spectral gap $(k{-}1)^2/4$
+  & \cite{minsky1969} \\
+     & barrier & ($f$ alone insufficient) & \\[3pt]
+1982 & Hopfield: energy minima & Harmonicity $\Delta_k \hat{F} = 0$
+  & \cite{hopfield1982} \\[3pt]
+1991 & Elman: PCA of hidden & $L_k$-eigendecomposition
+  & \cite{elman1991} \\
+     & states & (fails when measured, App.~\ref{app:elman}) & \\[3pt]
+1994 & Bengio: vanishing & Kernel low-pass
+  & \cite{bengio1994} \\
+     & gradient & $\hat{\sigma}(\xi) \to 0$ as $|\xi| \to \infty$ & \\[3pt]
+2000 & Gers--Schmidhuber--Cummins: & Regularization parameter
+  & \cite{gers2000} \\
+     & LSTM forget gate & $\lambda$ (gate $\approx 0 \Rightarrow$
+     few modes, or none) & \\[3pt]
+2014 & Graves: Neural Turing & Shadow pipeline:
+  & \cite{graves2014} \\
+     & Machine & add step $=$ accumulation, read $=$ Eichler & \\[3pt]
+2015 & Bahdanau: attention & Low-$\lambda$ multi-mode
+  & \cite{bahdanau2015} \\
+     & mechanism & access (many modes survive) & \\[3pt]
+2023 & Skrill--Norman-Haignere: from & Exponential part: the
+  & \cite{skrill2023} \\
+     & exponential to power-law windows & kernel in the distance & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent The common framework is the
+representation theory of $\mathrm{SL}(2,\RR)$ acting on the
+recency axis.
+
+
+\section{Litmus Test Results (Synthetic)}
+\label{app:litmus}
+
+The MLP--attention identification (\S\ref{sec:mlp}) leads to four
+litmus tests.  The table gives their results on synthetic data ($k = 3/2$,
+$L = 4.605$, $N = 600$).  The program that made the synthetic data and ran the tests is not
+kept with the papers of the series, and neither are the data and the raw outputs.  So the
+first three values cannot be recomputed.  For the fourth we give below a computation that
+returns it.  No statement in the paper depends on the table.
+
+\begin{center}\small
+\begin{tabular}{@{}llrl@{}}
+\toprule
+\textbf{Test} & \textbf{Metric} & \textbf{Value} & \textbf{Status} \\
+\midrule
+$\xi$-operator extraction
+  & Correlation with true $g$ & 1.000 & PASS \\
+Harmonicity convergence
+  & $\|\Delta_k f\|$ reduction & 84\% & PASS \\
+Attention low-pass
+  & Energy in modes 0--1 & 98.7\% & PASS \\
+Spectral profile match
+  & Log-correlation & 0.987 & PASS \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent This is what the tests measured, as far as it is recorded.  The $\xi$-extraction
+gives the correlation between the shadow that $\xi_k$ extracts from the synthetic data and the
+true~$g$.  It was exact to machine precision.  The
+harmonicity test measured $\|\Delta_k f^{(\ell)}\|/\|f^{(\ell)}\|$
+across synthetic ``layers'', and this ratio fell by 84\%.  The low-pass test compared how the
+energy is distributed.  In the synthetic attention output 98.7\% was in modes 0--1, and in the
+synthetic MLP output 58.9\%.  How the layers and the two outputs were built is not recorded.  So
+these three values cannot be checked, and they say nothing about a trained model.
+
+The spectral profile test compares the fidelities with the symbol on a log--log scale.  Take
+the eight modes $n = 0, \ldots, 7$, as the program for Pythia below does, and $\lambda = 0.1$, as
+in the examples of the paper.  The
+correlation between $\log F_n$ and $\log\hat\sigma(n\pi/L)$ is then $0.987$, the value of the
+table.  With seven or nine modes it is $0.984$ or $0.990$, and with $\lambda = 0.05$ or
+$\lambda = 0.2$ it is $0.978$ or $0.994$.  So we take this to be the computation behind the
+fourth value, but without the program we cannot be sure.  The number depends only on the
+operator, and the script \texttt{code/bridge\_tables.py} computes it.
+
+\textbf{On real models (preliminary):} Pythia-2.8B showed 27\%
+harmonicity reduction (WEAK) and spectral profile correlation 0.96
+(PASS).  The program that fits this run is \texttt{code/original/harmonicity\_colab.py}: it
+names this model, and ``WEAK'' and ``PASS'' are its labels for a reduction between $10\%$ and
+$30\%$ and for a correlation above $0.85$.  It takes three prompts of $79$ to $89$ words and
+puts token~$j$ of~$n$ at the recency $e^{-5(1-j/n)}$.  The reduction is that of
+$\norm{L_kx^{(\ell)}}/\norm{x^{(\ell)}}$ from the embedding to the last layer.  The program
+tries the weights $k = 1.2, 1.3, \ldots, 2.0$ and reports the one with the largest reduction,
+so the weight was not fixed at $3/2$.  The correlation is that of the logarithms of the
+energies of the middle layer in eight cosine modes with the logarithms of the symbol values.
+The output of the run is not kept, and it is not recorded which of the three prompts
+the two values belong to.  So the two values cannot be checked without a new run of the model,
+which needs a GPU.
+This test had no comparison with an untrained model or with shuffled text.  On
+GPT-2 small, Pythia-160m and BLOOM-560m, where we made both comparisons, the reduction appears in the controls as well
+(Remark~\ref{rem:status}), so the $27\%$ are no evidence for harmonicity.
+
+
+%% =======================================================================
+\section*{Acknowledgments}
+
+This paper was developed in close collaboration with Claude
+(Anthropic).  Claude performed the backward audit, worked through
+all four paths (including wrong turns), derived the measure
+deformation bridge, identified the inner-outer factorization of RoPE, the Evans maximum
+principle prediction, the Bargmann head classification, the Selberg
+threshold connection, the Galerkin structure of the pipeline, and
+the 60-year lineage table.  The mathematical claims are the author's
+responsibility.
+
+In December 2026 Anthropic's Claude, through Claude Code, reviewed this paper and corrected what
+the review showed to be wrong. It also proved in Lean the statements that the README file in
+\texttt{lean/MeasureDeformation}, in the repository \href{https://github.com/johnzfitch/lean-proofs}{\texttt{lean-proofs}}, lists as proved. On
+25~December 2026, at the author's request, it rewrote the text to make it simpler to read.
+Claude also wrote the programs of the experiments on the recurrent networks and on GPT-2 small,
+Pythia-160m and BLOOM-560m, ran them on the same day, and wrote the text on their results.
+
+
+%% =======================================================================
+\small
+\bibliographystyle{amsplain}
+\bibliography{shadow_series}
+
+\end{document}
