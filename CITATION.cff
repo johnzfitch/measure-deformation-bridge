@@ -10,6 +10,7 @@ authors:
     orcid: "https://orcid.org/0009-0007-7953-1531"
 version: 1.0.0
 date-released: 2026-12-28
+doi: 10.5281/zenodo.25740919
 repository-code: "https://github.com/johnzfitch/measure-deformation-bridge"
 license:
   - CC-BY-4.0
@@ -24,6 +25,7 @@ keywords:
   - "recurrent neural networks"
 preferred-citation:
   type: article
+  doi: 10.5281/zenodo.25740919
   title: "The Measure Deformation Bridge: Resolving the bounded-interval operator problem for spectral memory, with applications to positional encoding, attention classification, and the 60-year lineage of the spectral hierarchy"
   authors:
     - family-names: Fitch
